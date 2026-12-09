@@ -25,6 +25,9 @@ import {
   Plus,
   Minus,
   StickyNote,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import Button from '../../components/common/Button';
 import DatePickerInput from '../../components/ui/DatePickerInput';
@@ -39,6 +42,7 @@ import {
   useSaveDailyAttendance,
   usePreviousDayWorkers,
   useAttendanceHistory,
+  useWeeklyPayroll,
 } from '../../hooks/useAttendance';
 import { useToast } from '../../contexts/ToastContext';
 import { formatCurrency, formatDate } from '../../utils/format';
@@ -85,8 +89,14 @@ export default function Attendance() {
   const [drawerSiteId, setDrawerSiteId] = useState('');
   const [selectedLeaderToAdd, setSelectedLeaderToAdd] = useState('');
 
-  // Target date for attendance operations
-  const targetDate = selectedDate || getLocalDateString();
+  // Date being marked/edited in the popup (starts at the page date, but can be changed to any past date)
+  const [drawerDate, setDrawerDate] = useState('');
+  const targetDate = (isPanelOpen && drawerDate) || selectedDate || getLocalDateString();
+
+  const openPanel = () => {
+    setDrawerDate(selectedDate || getLocalDateString());
+    setIsPanelOpen(true);
+  };
 
   // Effective site ID for the Mark Attendance drawer popup
   const drawerTargetSiteId = isSuperAdmin ? (drawerSiteId || undefined) : siteId;
@@ -196,8 +206,9 @@ export default function Attendance() {
     ) {
       setDrawerRows(
         drawerAttendanceQuery.data.leaders.map((l) => {
-          const count = l.workerCount ?? l.defaultWorkerCount ?? 1;
-          const isPresent = l.isMarked ? (l.status === 'present' || (l.status !== 'absent' && count > 0)) : true;
+          // Unmarked leaders default to Absent; the count is only filled in once set to Present.
+          const count = l.isMarked ? (l.workerCount ?? 0) : 0;
+          const isPresent = l.isMarked ? (l.status === 'present' || (l.status !== 'absent' && count > 0)) : false;
           return {
             worker: l.worker || l._id,
             name: l.name,
@@ -211,6 +222,7 @@ export default function Attendance() {
             isMarked: l.isMarked,
             attendanceId: l.attendanceId,
             remarks: l.remarks || '',
+            overtimeHours: l.overtimeHours || 0,
             inList: true,
           };
         })
@@ -349,7 +361,7 @@ export default function Attendance() {
       return;
     }
 
-    const headers = ['Date', 'Project Site', 'Worker Leader', 'Profession / Trade', 'Status', 'Labour Count', 'Daily Wage', 'Total Amount', 'Remarks'];
+    const headers = ['Date', 'Project Site', 'Worker Leader', 'Profession / Trade', 'Status', 'Labour Count', 'Daily Wage', 'OT Hours', 'Total Amount', 'Remarks'];
     const rows = records.map((r) => [
       `"${formatDate(r.date)}"`,
       `"${r.site?.name || 'N/A'}"`,
@@ -358,6 +370,7 @@ export default function Attendance() {
       `"${r.status || 'present'}"`,
       r.workerCount ?? 1,
       r.dailyWage ?? 0,
+      r.overtimeHours ?? 0,
       r.totalAmount ?? 0,
       `"${(r.remarks || '').replace(/"/g, '""')}"`,
     ]);
@@ -408,6 +421,7 @@ export default function Attendance() {
                 <th>Status</th>
                 <th>Labours</th>
                 <th>Wage</th>
+                <th>OT Hrs</th>
                 <th class="text-right">Total Cost</th>
               </tr>
             </thead>
@@ -423,6 +437,7 @@ export default function Attendance() {
                   <td>${r.status || 'present'}</td>
                   <td>${r.workerCount ?? 1}</td>
                   <td>₹${r.dailyWage ?? 0}</td>
+                  <td>${r.overtimeHours ?? 0}</td>
                   <td class="text-right">₹${r.totalAmount ?? 0}</td>
                 </tr>`
         )
@@ -576,6 +591,7 @@ export default function Attendance() {
             ...r,
             isPresent: nextPresent,
             workerCount: nextPresent ? (r.workerCount > 0 ? r.workerCount : (r.defaultWorkerCount ?? 1)) : 0,
+            overtimeHours: nextPresent ? r.overtimeHours : 0,
           };
         }
         return r;
@@ -617,6 +633,7 @@ export default function Attendance() {
               ...r,
               isPresent: present,
               workerCount: present ? (r.workerCount > 0 ? r.workerCount : (r.defaultWorkerCount ?? 1)) : 0,
+              overtimeHours: present ? r.overtimeHours : 0,
             }
           : r
       )
@@ -631,6 +648,12 @@ export default function Attendance() {
       else next.add(workerId);
       return next;
     });
+  };
+
+  const handleOvertimeChange = (workerId, val) => {
+    const hours = val === '' ? '' : Math.max(0, Number(val));
+    setDrawerRows((prev) => prev.map((r) => (r.worker === workerId ? { ...r, overtimeHours: hours } : r)));
+    setIsDirty(true);
   };
 
   const handleRemarksChange = (workerId, val) => {
@@ -655,8 +678,9 @@ export default function Attendance() {
           return {
             ...r,
             inList: true,
-            isPresent: true,
-            workerCount: r.defaultWorkerCount ?? 1,
+            isPresent: false,
+            workerCount: 0,
+            overtimeHours: 0,
           };
         }
         return r;
@@ -735,13 +759,64 @@ export default function Attendance() {
         presentLeaders += 1;
         const cnt = Math.max(0, Number(r.workerCount) || 0);
         const wage = Math.max(0, Number(r.dailyWage) || 0);
+        const ot = Math.max(0, Number(r.overtimeHours) || 0);
         totalWorkers += cnt;
-        totalLabourExpense += cnt * wage;
+        totalLabourExpense += cnt * wage + cnt * ot * (wage / 8);
       }
     });
 
     return { totalWorkers, totalLabourExpense, presentLeaders };
   }, [drawerActiveRows]);
+
+  // Weekly payroll (Sunday → Saturday)
+  const [payrollDate, setPayrollDate] = useState(getLocalDateString);
+  const [payrollSite, setPayrollSite] = useState('');
+  const payrollQuery = useWeeklyPayroll(
+    { siteId: isSuperAdmin ? payrollSite || undefined : siteId, date: payrollDate },
+    { enabled: activeTab === 'payroll' }
+  );
+  const payroll = payrollQuery.data;
+
+  const shiftWeek = (weeks) => {
+    const [y, m, d] = payrollDate.split('-').map(Number);
+    const next = new Date(y, m - 1, d + weeks * 7);
+    setPayrollDate(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`);
+  };
+
+  const handleExportPayrollCSV = () => {
+    if (!payroll?.rows?.length) {
+      toast.error('No payroll data to export for this week.');
+      return;
+    }
+    const headers = ['Worker Leader', 'Trade', 'Site', ...payroll.days, 'Days Present', 'OT Hours', 'Wages', 'OT Pay', 'Payable'];
+    const rows = payroll.rows.map((r) => [
+      `"${r.name}"`, `"${r.profession}"`, `"${r.site?.name || ''}"`,
+      ...r.days.map((d) => (d.marked ? (d.workerCount > 0 ? `${d.workerCount}${d.overtimeHours ? `+${d.overtimeHours}h` : ''}` : 'A') : '')),
+      r.daysPresent, r.overtimeHours, r.basePay, r.overtimePay, r.totalPay,
+    ]);
+    const csv = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    link.download = `Weekly_Payroll_${payroll.weekStart}_to_${payroll.weekEnd}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handlePrintPayroll = () => {
+    if (!payroll?.rows?.length) {
+      toast.error('No payroll data to print for this week.');
+      return;
+    }
+    const w = window.open('', '_blank');
+    if (!w) return;
+    const dayHead = payroll.days.map((d) => `<th>${new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short' })}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('');
+    const body = payroll.rows.map((r) => `<tr><td>${r.name}<br><small>${r.profession}</small></td>${isSuperAdmin ? `<td>${r.site?.name || ''}</td>` : ''}${r.days.map((d) => `<td style="text-align:center">${d.marked ? (d.workerCount > 0 ? d.workerCount + (d.overtimeHours ? `<br><small>+${d.overtimeHours}h</small>` : '') : 'A') : '·'}</td>`).join('')}<td>${r.daysPresent}</td><td>${r.overtimeHours}</td><td class="r">₹${r.basePay}</td><td class="r">₹${r.overtimePay}</td><td class="r"><b>₹${r.totalPay}</b></td></tr>`).join('');
+    w.document.write(`<html><head><title>Weekly Payroll</title><style>body{font-family:system-ui,sans-serif;padding:24px;color:#1e293b}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}.r{text-align:right}</style></head><body><h1>Weekly Payroll</h1><p>${formatDate(payroll.weekStart)} – ${formatDate(payroll.weekEnd)} (Sunday to Saturday)</p><table><thead><tr><th>Worker Leader</th>${isSuperAdmin ? '<th>Site</th>' : ''}${dayHead}<th>Days</th><th>OT Hrs</th><th>Wages</th><th>OT Pay</th><th>Payable</th></tr></thead><tbody>${body}</tbody></table><h3 style="text-align:right">Total payable: ₹${payroll.summary.totalPay}</h3></body></html>`);
+    w.document.close();
+    w.focus();
+    setTimeout(() => w.print(), 250);
+  };
 
   const handleSaveAll = async () => {
     const targetSite = isSuperAdmin ? drawerSiteId : siteId;
@@ -751,7 +826,6 @@ export default function Attendance() {
     }
 
     try {
-      const targetDate = selectedDate || getLocalDateString();
       const payload = {
         site: targetSite,
         date: targetDate,
@@ -759,6 +833,7 @@ export default function Attendance() {
           worker: r.worker,
           workerCount: r.inList && r.isPresent ? Math.max(0, Number(r.workerCount) || 0) : 0,
           dailyWage: Math.max(0, Number(r.dailyWage) || 0),
+          overtimeHours: r.inList && r.isPresent ? Math.max(0, Number(r.overtimeHours) || 0) : 0,
           remarks: r.remarks,
         })),
       };
@@ -766,6 +841,7 @@ export default function Attendance() {
       await saveDailyMutation.mutateAsync(payload);
       setIsDirty(false);
       setIsPanelOpen(false);
+      if (targetDate !== selectedDate) setSelectedDate(targetDate); // show the date that was just edited
       toast.success(`Daily attendance saved for (${formatDate(targetDate)}).`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save attendance.');
@@ -791,7 +867,7 @@ export default function Attendance() {
           <div className="glass-hero__chip"><small>Leaders present</small><strong>{summaryTotals.presentLeaders}<span style={{ opacity: 0.7, fontSize: 15 }}> / {summaryTotals.totalLeaders}</span></strong></div>
           <div className="glass-hero__chip"><small>Labours</small><strong>{summaryTotals.totalWorkers}</strong></div>
           <div className="glass-hero__chip"><small>Labour cost</small><strong>{formatCurrency(summaryTotals.totalLabourExpense)}</strong></div>
-          <button type="button" className="glass-hero__cta" onClick={() => setIsPanelOpen(true)}>
+          <button type="button" className="glass-hero__cta" onClick={openPanel}>
             <Layers size={18} /> Mark Attendance
           </button>
         </div>
@@ -803,6 +879,9 @@ export default function Attendance() {
         </button>
         <button type="button" role="tab" aria-selected={activeTab === 'history'} className={activeTab === 'history' ? 'is-on' : ''} onClick={() => setActiveTab('history')}>
           <Layers size={16} /> All Records
+        </button>
+        <button type="button" role="tab" aria-selected={activeTab === 'payroll'} className={activeTab === 'payroll' ? 'is-on' : ''} onClick={() => setActiveTab('payroll')}>
+          <DollarSign size={16} /> Weekly Payroll
         </button>
       </div>
 
@@ -825,9 +904,9 @@ export default function Attendance() {
                 </div>
               </div>
               {markedCount < mainTableRows.length ? (
-                <Button onClick={() => setIsPanelOpen(true)}><Layers size={18} /> Mark now</Button>
+                <Button onClick={openPanel}><Layers size={18} /> Mark now</Button>
               ) : (
-                <Button variant="secondary" onClick={() => setIsPanelOpen(true)}>Edit</Button>
+                <Button variant="secondary" onClick={openPanel}>Edit</Button>
               )}
             </div>
           )}
@@ -921,7 +1000,7 @@ export default function Attendance() {
             </div>
 
             {mainAttendanceQuery.isLoading ? (
-              <TableSkeleton rows={6} columns={isSuperAdmin ? 9 : 8} />
+              <TableSkeleton rows={6} columns={isSuperAdmin ? 10 : 9} />
             ) : mainTableRows.length === 0 ? (
               <div className="sites-page__state sites-page__state--empty" style={{ padding: '48px 24px' }}>
                 <Inbox size={40} />
@@ -966,6 +1045,7 @@ export default function Attendance() {
                       <th>Status</th>
                       <th style={{ textAlign: 'center' }}>Labours Working</th>
                       <th style={{ textAlign: 'right' }}>Daily Wage Rate</th>
+                      <th style={{ textAlign: 'center' }}>OT Hours</th>
                       <th style={{ textAlign: 'right' }}>Total Expense</th>
                       <th>Remarks</th>
                     </tr>
@@ -975,7 +1055,8 @@ export default function Attendance() {
                       const isMarked = !!row.isMarked;
                       const cnt = isMarked && (row.status === 'present' || row.workerCount > 0) ? row.workerCount : 0;
                       const wage = row.dailyWage ?? 0;
-                      const cost = isMarked ? cnt * wage : 0;
+                      const cost = isMarked ? (row.totalAmount ?? cnt * wage) : 0;
+                      const otHrs = isMarked && cnt > 0 ? row.overtimeHours || 0 : 0;
 
                       return (
                         <tr key={row._id} className="attendance-table__row">
@@ -1063,6 +1144,9 @@ export default function Attendance() {
                           </td>
                           <td style={{ textAlign: 'right', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
                             {formatCurrency(wage)} / day
+                          </td>
+                          <td style={{ textAlign: 'center', fontWeight: 600, color: otHrs > 0 ? 'var(--color-primary-700)' : 'var(--color-text-tertiary)' }}>
+                            {otHrs > 0 ? `${otHrs} hr` : '—'}
                           </td>
                           <td style={{ textAlign: 'right', fontWeight: 700, color: isMarked && cnt > 0 ? 'var(--color-primary-800)' : 'var(--color-text-tertiary)' }}>
                             {isMarked ? formatCurrency(cost) : '—'}
@@ -1262,7 +1346,7 @@ export default function Attendance() {
             </div>
 
             {historyQuery.isLoading ? (
-              <TableSkeleton rows={8} columns={isSuperAdmin ? 9 : 8} />
+              <TableSkeleton rows={8} columns={isSuperAdmin ? 10 : 9} />
             ) : !historyQuery.data?.items || historyQuery.data.items.length === 0 ? (
               <div className="sites-page__state sites-page__state--empty" style={{ padding: '48px 24px' }}>
                 <Inbox size={40} />
@@ -1294,6 +1378,7 @@ export default function Attendance() {
                       <th>Status</th>
                       <th style={{ textAlign: 'center' }}>Labours Working</th>
                       <th style={{ textAlign: 'right' }}>Daily Wage Rate</th>
+                      <th style={{ textAlign: 'center' }}>OT Hours</th>
                       <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleHistorySort('totalAmount')}>
                         <span className="sortable-th__content">
                           Total Cost {renderSortIcon('totalAmount')}
@@ -1349,6 +1434,9 @@ export default function Attendance() {
                           <td style={{ textAlign: 'right', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
                             {formatCurrency(wage)} / day
                           </td>
+                          <td style={{ textAlign: 'center', fontWeight: 600, color: row.overtimeHours > 0 ? 'var(--color-primary-700)' : 'var(--color-text-tertiary)' }}>
+                            {row.overtimeHours > 0 ? `${row.overtimeHours} hr` : '—'}
+                          </td>
                           <td style={{ textAlign: 'right', fontWeight: 700, color: cnt > 0 ? 'var(--color-primary-800)' : 'var(--color-text-tertiary)' }}>
                             {formatCurrency(cost)}
                           </td>
@@ -1389,6 +1477,140 @@ export default function Attendance() {
                     Next
                   </Button>
                 </div>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+
+      {/* TAB 3: WEEKLY PAYROLL (Sunday → Saturday) */}
+      {activeTab === 'payroll' && (
+        <>
+          <div className="wkbar">
+            <div className="wknav">
+              <button type="button" className="wknav__arrow" onClick={() => shiftWeek(-1)} aria-label="Previous week" title="Previous week">
+                <ChevronLeft size={18} />
+              </button>
+              <div className="wknav__label">
+                <small>
+                  Sunday → Saturday
+                  {payroll && String(payroll.weekStart).slice(0, 10) <= getLocalDateString() && getLocalDateString() <= String(payroll.weekEnd).slice(0, 10) && <b>This week</b>}
+                </small>
+                <strong>{payroll ? `${formatDate(payroll.weekStart)} – ${formatDate(payroll.weekEnd)}` : '—'}</strong>
+              </div>
+              <button type="button" className="wknav__arrow" onClick={() => shiftWeek(1)} aria-label="Next week" title="Next week">
+                <ChevronRight size={18} />
+              </button>
+            </div>
+
+            <div className="wkbar__jump">
+              <DatePickerInput value={payrollDate} onChange={(v) => setPayrollDate(v || getLocalDateString())} placeholder="Jump to date" />
+              <button type="button" className="wkbar__today" onClick={() => setPayrollDate(getLocalDateString())}>Today</button>
+            </div>
+
+            {isSuperAdmin && (
+              <select className="form-select wkbar__site" value={payrollSite} onChange={(e) => setPayrollSite(e.target.value)}>
+                <option value="">All Sites Combined</option>
+                {activeSites.data?.map((s) => <option key={s._id} value={s._id}>{s.name} ({s.code})</option>)}
+              </select>
+            )}
+
+            <div className="wkbar__actions">
+              <Button variant="secondary" onClick={handleExportPayrollCSV}><Download size={15} /> Export CSV</Button>
+              <Button variant="secondary" onClick={handlePrintPayroll}><Printer size={15} /> Print</Button>
+            </div>
+          </div>
+
+          <div className="attendance-kpi-grid">
+            <div className="attendance-kpi-card glass-tile">
+              <div className="attendance-kpi-card__top"><span className="attendance-kpi-card__label">Wages</span>
+                <div className="attendance-kpi-card__icon-wrap kpi-icon-amber"><UserCheck size={20} /></div></div>
+              <div className="attendance-kpi-card__body">
+                <div className="attendance-kpi-card__value">{formatCurrency(payroll?.summary?.basePay || 0)}</div>
+                <span className="attendance-kpi-card__sub">{payroll?.summary?.labourDays || 0} labour-days</span>
+              </div>
+            </div>
+            <div className="attendance-kpi-card glass-tile">
+              <div className="attendance-kpi-card__top"><span className="attendance-kpi-card__label">Overtime</span>
+                <div className="attendance-kpi-card__icon-wrap kpi-icon-green"><Clock size={20} /></div></div>
+              <div className="attendance-kpi-card__body">
+                <div className="attendance-kpi-card__value">{formatCurrency(payroll?.summary?.overtimePay || 0)}</div>
+                <span className="attendance-kpi-card__sub">{payroll?.summary?.overtimeHours || 0} OT hrs logged</span>
+              </div>
+            </div>
+            <div className="attendance-kpi-card glass-tile">
+              <div className="attendance-kpi-card__top"><span className="attendance-kpi-card__label">Total payable</span>
+                <div className="attendance-kpi-card__icon-wrap kpi-icon-purple"><DollarSign size={20} /></div></div>
+              <div className="attendance-kpi-card__body">
+                <div className="attendance-kpi-card__value attendance-kpi-card__value--cost">{formatCurrency(payroll?.summary?.totalPay || 0)}</div>
+                <span className="attendance-kpi-card__sub">{payroll?.summary?.leaders || 0} worker leader(s)</span>
+              </div>
+            </div>
+          </div>
+
+          <Card className="glass-panel" style={{ padding: 0 }}>
+            {payrollQuery.isLoading ? (
+              <TableSkeleton rows={6} columns={12} />
+            ) : !payroll || payroll.rows.length === 0 ? (
+              <div className="sites-page__state sites-page__state--empty" style={{ padding: '48px 24px' }}>
+                <Inbox size={40} />
+                <p style={{ margin: 0, fontWeight: 600, color: 'var(--color-text-primary)' }}>No attendance recorded for this week.</p>
+              </div>
+            ) : (
+              <div className="worker-payments-card__table-wrapper">
+                <table className="worker-payments-card__table" style={{ width: '100%' }}>
+                  <thead>
+                    <tr>
+                      <th>Worker Leader</th>
+                      {isSuperAdmin && <th>Site</th>}
+                      {payroll.days.map((d) => (
+                        <th key={d} style={{ textAlign: 'center' }}>
+                          {new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short' })}
+                          <div style={{ fontSize: 10, fontWeight: 500, opacity: 0.7 }}>{d.slice(8)}/{d.slice(5, 7)}</div>
+                        </th>
+                      ))}
+                      <th style={{ textAlign: 'center' }}>Days</th>
+                      <th style={{ textAlign: 'center' }}>OT Hrs</th>
+                      <th style={{ textAlign: 'right' }}>Wages</th>
+                      <th style={{ textAlign: 'right' }}>OT Pay</th>
+                      <th style={{ textAlign: 'right' }}>Payable</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {payroll.rows.map((r) => (
+                      <tr key={`${r.site?._id}_${r.worker || r.name}`} className="attendance-table__row">
+                        <td>
+                          <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{r.name}</div>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)' }}>{r.profession}</div>
+                        </td>
+                        {isSuperAdmin && <td style={{ fontSize: 'var(--font-size-xs)' }}>{r.site?.name || '—'}</td>}
+                        {r.days.map((d) => (
+                          <td key={d.date} style={{ textAlign: 'center', fontSize: 'var(--font-size-xs)' }}>
+                            {!d.marked ? <span style={{ color: 'var(--color-text-tertiary)' }}>·</span> : d.workerCount > 0 ? (
+                              <>
+                                <strong>{d.workerCount}</strong>
+                                {d.overtimeHours > 0 && <div style={{ fontSize: 10, color: 'var(--color-primary-700)' }}>+{d.overtimeHours}h</div>}
+                              </>
+                            ) : <span style={{ color: 'var(--color-text-tertiary)' }}>A</span>}
+                          </td>
+                        ))}
+                        <td style={{ textAlign: 'center', fontWeight: 600 }}>{r.daysPresent}</td>
+                        <td style={{ textAlign: 'center', fontWeight: 600 }}>{r.overtimeHours || '—'}</td>
+                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.basePay)}</td>
+                        <td style={{ textAlign: 'right' }}>{formatCurrency(r.overtimePay)}</td>
+                        <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--color-primary-800)' }}>{formatCurrency(r.totalPay)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {payroll && payroll.rows.length > 0 && (
+              <div className="attendance-table__footer">
+                <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
+                  Day cells show labours present (+ OT hours per labour). <strong>A</strong> = absent, · = not marked. OT is paid at wage ÷ 8 per hour per labour.
+                </span>
+                <strong style={{ color: 'var(--color-primary-700)' }}>Total payable: {formatCurrency(payroll.summary.totalPay)}</strong>
               </div>
             )}
           </Card>
@@ -1444,7 +1666,10 @@ export default function Attendance() {
             )}
             <div className="att2-field">
               <span className="att2-label">Date</span>
-              <div className="att2-chip"><Calendar size={16} /> {formatDate(targetDate)}</div>
+              <DatePickerInput
+                value={drawerDate}
+                onChange={(val) => setDrawerDate(val || getLocalDateString())}
+              />
             </div>
             <Button variant="secondary" onClick={handleCopyPreviousDay} isLoading={prevDayQuery.isFetching} className="att2-import">
               <Copy size={15} /> Copy yesterday
@@ -1522,6 +1747,8 @@ export default function Attendance() {
                   {visibleDrawerRows.map((row) => {
                     const cnt = row.isPresent ? Math.max(0, Number(row.workerCount) || 0) : 0;
                     const wage = Math.max(0, Number(row.dailyWage) || 0);
+                    const otHrs = row.isPresent ? Math.max(0, Number(row.overtimeHours) || 0) : 0;
+                    const rowTotal = cnt * wage + cnt * otHrs * (wage / 8);
                     const noteOpen = openNotes.has(row.worker) || !!row.remarks;
                     return (
                       <div key={row.worker} className={`att2-row ${row.isPresent ? 'is-present' : 'is-absent'}`}>
@@ -1538,7 +1765,7 @@ export default function Attendance() {
                         </div>
 
                         <div className="att2-stepper" role="group" aria-label={`Labours for ${row.name}`}>
-                          <button type="button" onClick={() => handleStep(row.worker, cnt - 1)} disabled={cnt <= 0} aria-label="Decrease">
+                          <button type="button" onClick={() => handleStep(row.worker, cnt - 1)} disabled={!row.isPresent || cnt <= 0} aria-label="Decrease">
                             <Minus size={18} />
                           </button>
                           <input
@@ -1548,14 +1775,31 @@ export default function Attendance() {
                             value={row.isPresent ? row.workerCount : 0}
                             onFocus={(e) => e.target.select()}
                             onChange={(e) => handleCountChange(row.worker, e.target.value)}
+                            disabled={!row.isPresent}
                             aria-label="Number of labours"
                           />
-                          <button type="button" onClick={() => handleStep(row.worker, cnt + 1)} aria-label="Increase">
+                          <button type="button" onClick={() => handleStep(row.worker, cnt + 1)} disabled={!row.isPresent} aria-label="Increase">
                             <Plus size={18} />
                           </button>
                         </div>
 
-                        <div className="att2-total">{formatCurrency(cnt * wage)}</div>
+                        <label className={`att2-ot ${row.isPresent ? '' : 'is-disabled'}`} title="Overtime hours per labour">
+                          <Clock size={14} />
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.5"
+                            placeholder="OT hrs"
+                            value={row.isPresent && row.overtimeHours ? row.overtimeHours : ''}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => handleOvertimeChange(row.worker, e.target.value)}
+                            disabled={!row.isPresent}
+                            aria-label={`Overtime hours for ${row.name}`}
+                          />
+                        </label>
+
+                        <div className="att2-total">{formatCurrency(rowTotal)}</div>
 
                         <div className="att2-actions">
                           <button

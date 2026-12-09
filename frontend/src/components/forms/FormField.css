@@ -57,7 +57,7 @@
 .form-select:focus,
 .form-textarea:focus {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 4px rgba(30, 111, 255, 0.14);
+  box-shadow: 0 0 0 4px rgba(185, 119, 42, 0.14);
   outline: none;
 }
 

@@ -8,6 +8,7 @@ import FileUpload from '../../components/forms/FileUpload';
 import CreatableSelect from '../../components/forms/CreatableSelect';
 import { useCreateMaterial, useUpdateMaterial } from '../../hooks/useMaterials';
 import { useLookups } from '../../hooks/useLookups';
+import { useVendors } from '../../hooks/useVendors';
 import { useCreateMaterialCategory } from '../../hooks/useLookupsMutations';
 import { useSiteScope } from '../../hooks/useSiteScope';
 import { useToast } from '../../contexts/ToastContext';
@@ -31,12 +32,13 @@ const DEFAULTS = {
   notes: '',
 };
 
-export default function MaterialFormModal({ isOpen, onClose, material, defaultSiteId }) {
+export default function MaterialFormModal({ isOpen, onClose, material, defaultSiteId, defaultVendor }) {
   const isEdit = !!material;
   const [invoiceFile, setInvoiceFile] = useState(null);
   const { role } = useAuth();
   const { isSuperAdmin } = useSiteScope();
   const { materialCategories, activeSites } = useLookups(defaultSiteId);
+  const vendorList = useVendors({});
   const createMaterial = useCreateMaterial();
   const updateMaterial = useUpdateMaterial();
   const createMaterialCategory = useCreateMaterialCategory();
@@ -67,10 +69,10 @@ export default function MaterialFormModal({ isOpen, onClose, material, defaultSi
               date: toInputDate(material.date),
               notes: material.notes ?? '',
             }
-          : { ...DEFAULTS, site: defaultSiteId ?? '' }
+          : { ...DEFAULTS, site: defaultSiteId ?? '', supplierName: defaultVendor ?? '' }
       );
     }
-  }, [isOpen, material, defaultSiteId, reset]);
+  }, [isOpen, material, defaultSiteId, defaultVendor, reset]);
 
   const onSubmit = async (values) => {
     try {
@@ -92,7 +94,7 @@ export default function MaterialFormModal({ isOpen, onClose, material, defaultSi
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? 'Edit Material Entry' : 'New Material Entry'}
+      title={isEdit ? 'Edit Purchase' : defaultVendor ? `New purchase from ${defaultVendor}` : 'New Material Purchase'}
       size="md"
       footer={
         <>
@@ -116,11 +118,12 @@ export default function MaterialFormModal({ isOpen, onClose, material, defaultSi
           <FormField label="Material name" required error={errors.materialName?.message}>
             <input className="form-input" {...register('materialName', { required: 'Required' })} />
           </FormField>
-          <FormField label="Invoice number" required error={errors.invoiceNumber?.message}>
-            <input className="form-input" {...register('invoiceNumber', { required: 'Required' })} />
+          <FormField label="Bill / invoice number" hint="Optional" error={errors.invoiceNumber?.message}>
+            <input className="form-input" {...register('invoiceNumber')} />
           </FormField>
-          <FormField label="Supplier" required error={errors.supplierName?.message}>
-            <input className="form-input" {...register('supplierName', { required: 'Required' })} />
+          <FormField label="Vendor" required error={errors.supplierName?.message} hint="Pick an existing vendor or type a new one — it is added to Vendors automatically">
+            <input className="form-input" list="material-vendor-list" autoComplete="off" {...register('supplierName', { required: 'Required' })} />
+            <datalist id="material-vendor-list">{(vendorList.data?.items || []).map((v) => <option key={v._id} value={v.name} />)}</datalist>
           </FormField>
           <FormField label="Category" required error={errors.category?.message}>
             <Controller

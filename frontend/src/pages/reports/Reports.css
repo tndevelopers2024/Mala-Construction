@@ -62,7 +62,7 @@
 }
 
 [data-theme='dark'] .reports-page__kpi-icon-container {
-  background-color: rgba(30, 111, 255, 0.15);
+  background-color: rgba(185, 119, 42, 0.15);
   color: var(--color-primary-400);
 }
 

@@ -137,17 +137,17 @@
 }
 
 .react-datepicker__day:hover:not(.react-datepicker__day--disabled):not(.react-datepicker__day--selected) {
-  background: rgba(59, 95, 224, 0.08);
+  background: rgba(185, 119, 42, 0.08);
 }
 
 .react-datepicker__day--selected,
 .react-datepicker__day--keyboard-selected {
-  background: #3B5FE0;
+  background: #b9772a;
   color: #ffffff;
 }
 
 .react-datepicker__day--today:not(.react-datepicker__day--selected) {
-  /* color: #3B5FE0; */
+  /* color: #b9772a; */
   position: relative;
 }
 
@@ -160,7 +160,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #3B5FE0;
+  background: #b9772a;
 }
 
 .react-datepicker__day--outside-month {
@@ -175,7 +175,7 @@
 }
 
 .react-datepicker__day--selected:hover {
-  background: #3B5FE0;
+  background: #b9772a;
 }
 
 .react-datepicker__navigation {
@@ -193,7 +193,7 @@
 }
 
 .react-datepicker-popper {
-  z-index: 1000;
+  z-index: 10000; /* rendered in a body portal so toolbars/cards/drawers can't clip it */
 }
 
 /* --- Dark Mode Styles --- */

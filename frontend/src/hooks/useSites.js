@@ -10,6 +10,14 @@ export function useSites(params) {
   });
 }
 
+export function useSiteFinancials(id) {
+  return useQuery({
+    queryKey: [QUERY_KEYS.SITES, id, 'financials'],
+    queryFn: () => siteService.financials(id),
+    enabled: !!id,
+  });
+}
+
 export function useSite(id) {
   return useQuery({
     queryKey: [QUERY_KEYS.SITES, id],

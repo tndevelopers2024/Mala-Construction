@@ -16,6 +16,8 @@ export function useCreateMaterial() {
     mutationFn: ({ payload, invoiceFile }) => materialService.create(payload, invoiceFile),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.MATERIALS] });
+      qc.invalidateQueries({ queryKey: ['vendors'] }); // vendor balances & weekly dues
+      qc.invalidateQueries({ queryKey: [QUERY_KEYS.SITES] }); // project dashboards
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.DASHBOARD] });
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.REPORTS] });
     },
@@ -28,6 +30,8 @@ export function useUpdateMaterial() {
     mutationFn: ({ id, payload, invoiceFile }) => materialService.update(id, payload, invoiceFile),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.MATERIALS] });
+      qc.invalidateQueries({ queryKey: ['vendors'] }); // vendor balances & weekly dues
+      qc.invalidateQueries({ queryKey: [QUERY_KEYS.SITES] }); // project dashboards
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.DASHBOARD] });
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.REPORTS] });
     },
@@ -40,6 +44,8 @@ export function useDeleteMaterial() {
     mutationFn: materialService.remove,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.MATERIALS] });
+      qc.invalidateQueries({ queryKey: ['vendors'] }); // vendor balances & weekly dues
+      qc.invalidateQueries({ queryKey: [QUERY_KEYS.SITES] }); // project dashboards
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.DASHBOARD] });
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.REPORTS] });
     },
@@ -52,6 +58,8 @@ export function useRestoreMaterial() {
     mutationFn: materialService.restore,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.MATERIALS] });
+      qc.invalidateQueries({ queryKey: ['vendors'] }); // vendor balances & weekly dues
+      qc.invalidateQueries({ queryKey: [QUERY_KEYS.SITES] }); // project dashboards
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.DASHBOARD] });
       qc.invalidateQueries({ queryKey: [QUERY_KEYS.REPORTS] });
     },

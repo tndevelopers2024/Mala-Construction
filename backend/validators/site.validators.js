@@ -12,6 +12,8 @@ const createSiteSchema = z.object({
     z.string().trim().regex(/^\+[1-9]\d{1,14}$/, 'Invalid phone number (expect E.164 format, e.g. +919876543210)').optional()
   ),
   description: z.string().trim().max(2000).optional(),
+  removeImage: z.preprocess((v) => v === 'true' || v === true, z.boolean()).optional(),
+  projectValue: z.preprocess((val) => (val === '' || val === null ? undefined : val), z.coerce.number().min(0).optional()),
 });
 
 const updateSiteSchema = createSiteSchema.partial().extend({

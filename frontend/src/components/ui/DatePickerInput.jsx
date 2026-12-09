@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import ReactDatePicker from 'react-datepicker';
 import { parseDate, toInputDate } from '../../utils/format';
 import 'react-datepicker/dist/react-datepicker.css';
@@ -44,6 +45,8 @@ export default function DatePickerInput({
         className={`date-picker__input${error ? ' date-picker__input--error' : ''}`}
         aria-label={ariaLabel}
         showPopperArrow={false}
+        popperPlacement="bottom-start"
+        popperContainer={({ children }) => createPortal(children, document.body)}
         renderCustomHeader={({
           date,
           decreaseMonth,

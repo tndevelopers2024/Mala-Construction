@@ -122,14 +122,14 @@
   gap: 4px;
   padding: 3px 10px;
   border-radius: var(--radius-full);
-  background-color: rgba(30, 111, 255, 0.12);
+  background-color: rgba(185, 119, 42, 0.12);
   color: var(--color-primary-600);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }
 
 [data-theme='dark'] .profile-hero-card__role-badge {
-  background-color: rgba(30, 111, 255, 0.2);
+  background-color: rgba(185, 119, 42, 0.2);
   color: var(--color-primary-300);
 }
 

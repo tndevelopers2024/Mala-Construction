@@ -322,8 +322,8 @@ export default function Dashboard() {
       {
         label: 'Materials',
         data: trendData.map((d) => d.materials),
-        borderColor: '#3B82F6',
-        backgroundColor: 'rgba(59, 130, 246, 0.12)',
+        borderColor: '#b9772a',
+        backgroundColor: 'rgba(185, 119, 42, 0.14)',
         fill: true,
         tension: 0.4,
         pointRadius: isSmallScreen ? 3 : 4,
@@ -332,8 +332,8 @@ export default function Dashboard() {
       {
         label: 'Payments',
         data: trendData.map((d) => d.payments),
-        borderColor: '#8B5CF6',
-        backgroundColor: 'rgba(139, 92, 246, 0.12)',
+        borderColor: '#8a7f6c',
+        backgroundColor: 'rgba(138, 127, 108, 0.12)',
         fill: true,
         tension: 0.4,
         pointRadius: isSmallScreen ? 3 : 4,
@@ -342,8 +342,8 @@ export default function Dashboard() {
       {
         label: 'Expenses',
         data: trendData.map((d) => d.expenses),
-        borderColor: '#10B981',
-        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+        borderColor: '#6e8b74',
+        backgroundColor: 'rgba(110, 139, 116, 0.14)',
         fill: true,
         tension: 0.4,
         pointRadius: isSmallScreen ? 3 : 4,
@@ -379,15 +379,15 @@ export default function Dashboard() {
         grid: { display: false },
         ticks: {
           font: { family: 'Inter', size: isSmallScreen ? 9 : 11 },
-          color: '#64748b',
+          color: '#7b7366',
           maxRotation: isSmallScreen ? 45 : 0,
         },
       },
       y: {
-        grid: { color: 'rgba(226, 232, 240, 0.6)' },
+        grid: { color: 'rgba(110, 90, 50, 0.12)' },
         ticks: {
           font: { family: 'Inter', size: isSmallScreen ? 9 : 11 },
-          color: '#64748b',
+          color: '#7b7366',
           callback: (v) => `₹${(v / 1000).toFixed(0)}k`,
         },
       },
@@ -399,9 +399,9 @@ export default function Dashboard() {
     datasets: [
       {
         data: breakdownData.map((d) => d.value),
-        backgroundColor: ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#EF4444', '#64748B'],
+        backgroundColor: ['#b9772a', '#8a7f6c', '#6e8b74', '#e0b46a', '#b4443a', '#4f6f90'],
         borderWidth: 2,
-        borderColor: '#ffffff',
+        borderColor: '#fffefb',
         borderRadius: 6,
       },
     ],
@@ -437,7 +437,7 @@ export default function Dashboard() {
       {
         label: 'Expenditure',
         data: sitePerformance.map((d) => d.value),
-        backgroundColor: '#3B82F6',
+        backgroundColor: '#b9772a',
         borderRadius: 8,
         borderSkipped: false,
         barThickness: 28,
@@ -461,13 +461,13 @@ export default function Dashboard() {
     scales: {
       x: {
         grid: { display: false },
-        ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' },
+        ticks: { font: { family: 'Inter', size: 11 }, color: '#7b7366' },
       },
       y: {
-        grid: { color: 'rgba(226, 232, 240, 0.6)' },
+        grid: { color: 'rgba(110, 90, 50, 0.12)' },
         ticks: {
           font: { family: 'Inter', size: 11 },
-          color: '#64748b',
+          color: '#7b7366',
           callback: (v) => `₹${(v / 1000).toFixed(0)}k`,
         },
       },

@@ -26,6 +26,15 @@ export function useWeeklyAttendanceReport(params) {
   });
 }
 
+export function useWeeklyPayroll(params, options = {}) {
+  return useQuery({
+    queryKey: [QUERY_KEYS.ATTENDANCE, 'weekly-payroll', params],
+    queryFn: () => attendanceService.weeklyPayroll(params),
+    enabled: !!params?.date && (options.enabled !== undefined ? options.enabled : true),
+    placeholderData: (prev) => prev,
+  });
+}
+
 export function useContractorsList(params) {
   return useQuery({
     queryKey: [QUERY_KEYS.ATTENDANCE, 'contractors', params],

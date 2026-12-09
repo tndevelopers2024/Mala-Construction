@@ -2,6 +2,14 @@ const siteRepository = require('../repositories/site.repository');
 const Material = require('../models/Material');
 const Worker = require('../models/Worker');
 const Expense = require('../models/Expense');
+const Attendance = require('../models/Attendance');
+const WorkerPayment = require('../models/WorkerPayment');
+const mongoose = require('mongoose');
+require('../models/MaterialCategory');
+require('../models/ExpenseCategory');
+require('../models/Supplier');
+require('../models/Site');
+
 const ApiError = require('../utils/ApiError');
 const { recordActivity } = require('./auditLogService');
 
@@ -23,6 +31,148 @@ async function getSiteById(id) {
   const site = await siteRepository.findById(id);
   if (!site) throw ApiError.notFound('Site not found');
   return site;
+}
+
+const { dateKey, weekStartKey, round2 } = require('../utils/week');
+const VendorPayment = require('../models/VendorPayment');
+
+/**
+ * Project profit & loss for one site (super admin only):
+ *   net profit = projectValue − (materials + labour (attendance incl. OT) + other expenses)
+ * Also returns everything needed for the expense report: vendor-wise dues, week-by-week
+ * spend (Sunday → Saturday), month-by-month spend and the itemised purchase / expense lists.
+ */
+async function getSiteFinancials(id) {
+  const site = await getSiteById(id);
+  const siteId = new mongoose.Types.ObjectId(id);
+
+  const [materials, attendance, expenses, vendorPayments, salaryPaid] = await Promise.all([
+    Material.find({ site: siteId, isDeleted: false })
+      .populate('supplier', 'name category').populate('category', 'name').sort({ date: -1 }).lean(),
+    Attendance.find({ site: siteId, isDeleted: false, status: { $ne: 'absent' } })
+      .select('date totalAmount overtimeAmount overtimeHours workerCount').lean(),
+    Expense.find({ site: siteId, isDeleted: false, status: { $ne: 'rejected' } })
+      .populate('category', 'name').sort({ date: -1 }).lean(),
+    VendorPayment.find({ site: siteId, isDeleted: false })
+      .populate('vendor', 'name category').sort({ date: -1 }).lean(),
+    WorkerPayment.aggregate([
+      { $match: { site: siteId, isDeleted: false, status: 'paid' } },
+      { $group: { _id: null, total: { $sum: '$netSalary' } } },
+    ]),
+  ]);
+
+  // ---- totals
+  const materialsTotal = round2(materials.reduce((a, m) => a + (m.totalAmount || 0), 0));
+  const expensesTotal = round2(expenses.reduce((a, e) => a + (e.amount || 0), 0));
+  const labourTotal = round2(attendance.reduce((a, r) => a + (r.totalAmount || 0), 0));
+  const totalSpent = round2(materialsTotal + labourTotal + expensesTotal);
+  const projectValue = site.projectValue || 0;
+  const profit = round2(projectValue - totalSpent);
+
+  // ---- category breakdowns
+  const groupBy = (rows, nameOf, amountOf) => {
+    const map = new Map();
+    rows.forEach((r) => {
+      const name = nameOf(r) || 'Uncategorised';
+      const cur = map.get(name) || { name, amount: 0, count: 0 };
+      cur.amount += amountOf(r) || 0;
+      cur.count += 1;
+      map.set(name, cur);
+    });
+    return [...map.values()].map((x) => ({ ...x, amount: round2(x.amount) })).sort((a, b) => b.amount - a.amount);
+  };
+  const materialsByCategory = groupBy(materials, (m) => m.category?.name, (m) => m.totalAmount);
+  const expensesByCategory = groupBy(expenses, (e) => e.category?.name, (e) => e.amount);
+
+  // ---- vendor-wise: purchased vs paid vs due for this project
+  const vendorMap = new Map();
+  const vendorSlot = (v) => {
+    const k = (v?._id || 'none').toString();
+    if (!vendorMap.has(k)) vendorMap.set(k, { vendorId: v?._id || null, name: v?.name || 'Unknown vendor', category: v?.category || '', purchased: 0, paid: 0, bills: 0 });
+    return vendorMap.get(k);
+  };
+  materials.forEach((m) => { const s = vendorSlot(m.supplier); s.purchased += m.totalAmount || 0; s.bills += 1; });
+  vendorPayments.forEach((p) => { vendorSlot(p.vendor).paid += p.amount || 0; });
+  const vendors = [...vendorMap.values()]
+    .map((v) => ({ ...v, purchased: round2(v.purchased), paid: round2(v.paid), due: round2(v.purchased - v.paid) }))
+    .sort((a, b) => b.due - a.due || b.purchased - a.purchased);
+  const vendorsPaid = round2(vendors.reduce((a, v) => a + v.paid, 0));
+  const vendorsDue = round2(vendors.reduce((a, v) => a + v.due, 0));
+
+  // ---- week-by-week and month-by-month spend
+  const weeks = new Map();
+  const months = new Map();
+  const bump = (date, key, amount, extra) => {
+    const dk = dateKey(date);
+    const wk = weekStartKey(dk);
+    const w = weeks.get(wk) || { weekStart: wk, materials: 0, labour: 0, expenses: 0, overtime: 0 };
+    w[key] += amount || 0;
+    if (extra) w.overtime += extra;
+    weeks.set(wk, w);
+    const mk = dk.slice(0, 7);
+    const m = months.get(mk) || { month: mk, materials: 0, labour: 0, expenses: 0 };
+    m[key] += amount || 0;
+    months.set(mk, m);
+  };
+  materials.forEach((m) => bump(m.date, 'materials', m.totalAmount));
+  expenses.forEach((e) => bump(e.date, 'expenses', e.amount));
+  attendance.forEach((a) => bump(a.date, 'labour', a.totalAmount, a.overtimeAmount));
+  const finish = (x) => {
+    const out = { ...x };
+    ['materials', 'labour', 'expenses', 'overtime'].forEach((k) => { if (k in out) out[k] = round2(out[k]); });
+    out.total = round2(out.materials + out.labour + out.expenses);
+    return out;
+  };
+  const weekly = [...weeks.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart)).map(finish);
+  const monthly = [...months.values()].sort((a, b) => a.month.localeCompare(b.month)).map(finish);
+
+  const otAmount = attendance.reduce((a, r) => a + (r.overtimeAmount || 0), 0);
+  const salaryPaidTotal = round2(salaryPaid[0]?.total);
+
+  return {
+    site: { _id: site._id, name: site.name, code: site.code, status: site.status, city: site.city, address: site.address, startDate: site.startDate },
+    projectValue,
+    totals: {
+      materials: materialsTotal,
+      labour: labourTotal,
+      otherExpenses: expensesTotal,
+      totalSpent,
+      profit,
+      marginPercent: projectValue > 0 ? round2((profit / projectValue) * 100) : null,
+      budgetUsedPercent: projectValue > 0 ? round2((totalSpent / projectValue) * 100) : null,
+    },
+    cash: {
+      paidToVendors: vendorsPaid,
+      vendorsDue,
+      salaryPaid: salaryPaidTotal,
+      salaryUnpaid: round2(Math.max(0, labourTotal - salaryPaidTotal)),
+      otherExpensesPaid: expensesTotal,
+    },
+    labour: {
+      overtime: round2(otAmount),
+      overtimeHours: round2(attendance.reduce((a, r) => a + (r.overtimeHours || 0), 0)),
+      labourDays: attendance.reduce((a, r) => a + (r.workerCount || 0), 0),
+      daysRecorded: new Set(attendance.map((r) => dateKey(r.date))).size,
+      paidSoFar: salaryPaidTotal,
+    },
+    materialsByCategory,
+    expensesByCategory,
+    vendors,
+    weekly,
+    monthly,
+    materialItems: materials.map((m) => ({
+      _id: m._id, date: m.date, invoiceNumber: m.invoiceNumber, vendor: m.supplier?.name || '—',
+      material: m.materialName, category: m.category?.name || '—', quantity: m.quantity, unit: m.unit,
+      rate: m.rate, totalAmount: m.totalAmount,
+    })),
+    expenseItems: expenses.map((e) => ({
+      _id: e._id, date: e.date, title: e.title, category: e.category?.name || '—', vendor: e.vendor || '',
+      paymentMethod: e.paymentMethod, status: e.status, amount: e.amount,
+    })),
+    vendorPayments: vendorPayments.map((p) => ({
+      _id: p._id, date: p.date, vendor: p.vendor?.name || '—', amount: p.amount, paymentMethod: p.paymentMethod, reference: p.reference,
+    })),
+  };
 }
 
 async function updateSite(id, data, actor, req) {
@@ -107,4 +257,4 @@ async function restoreSite(id, actor, req) {
   return restored;
 }
 
-module.exports = { createSite, listSites, getSiteById, updateSite, archiveSite, deleteSite, restoreSite };
+module.exports = { getSiteFinancials, createSite, listSites, getSiteById, updateSite, archiveSite, deleteSite, restoreSite };

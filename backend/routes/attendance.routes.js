@@ -9,6 +9,7 @@ const { documentUpload } = require('../middleware/upload');
 router.use(authenticate, authorize('super_admin', 'site_admin'));
 
 router.get('/stats', attendanceController.getAttendanceStats);
+router.get('/weekly-payroll', attendanceController.getWeeklyPayroll);
 router.get('/weekly-report', attendanceController.getWeeklyReport);
 router.get('/contractors', attendanceController.getContractors);
 router.get('/daily', attendanceController.getDailyAttendance);

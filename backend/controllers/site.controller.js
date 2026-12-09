@@ -1,8 +1,17 @@
 const siteService = require('../services/siteService');
 const { asyncHandler } = require('../middleware/errorHandler');
+const { uploadBuffer } = require('../services/uploadService');
+
+async function withImage(req) {
+  const body = { ...req.body };
+  if (req.file) body.image = await uploadBuffer(req.file.buffer, 'mala-erp/sites', 'image');
+  else if (body.removeImage === true || body.removeImage === 'true') body.image = null;
+  delete body.removeImage;
+  return body;
+}
 
 const createSite = asyncHandler(async (req, res) => {
-  const site = await siteService.createSite(req.body, req.user, req);
+  const site = await siteService.createSite(await withImage(req), req.user, req);
   res.status(201).json({ success: true, data: site });
 });
 
@@ -16,8 +25,13 @@ const getSite = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: site });
 });
 
+const getSiteFinancials = asyncHandler(async (req, res) => {
+  const data = await siteService.getSiteFinancials(req.params.id);
+  res.status(200).json({ success: true, data });
+});
+
 const updateSite = asyncHandler(async (req, res) => {
-  const site = await siteService.updateSite(req.params.id, req.body, req.user, req);
+  const site = await siteService.updateSite(req.params.id, await withImage(req), req.user, req);
   res.status(200).json({ success: true, data: site });
 });
 
@@ -36,4 +50,4 @@ const restoreSite = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: site });
 });
 
-module.exports = { createSite, listSites, getSite, updateSite, archiveSite, deleteSite, restoreSite };
+module.exports = { getSiteFinancials, createSite, listSites, getSite, updateSite, archiveSite, deleteSite, restoreSite };

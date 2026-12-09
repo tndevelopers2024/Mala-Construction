@@ -44,7 +44,7 @@
 
 .filter-toolbar__search:focus-within {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 4px rgba(30, 111, 255, 0.14);
+  box-shadow: 0 0 0 4px rgba(185, 119, 42, 0.14);
 }
 
 .filter-toolbar__search-icon {
@@ -146,7 +146,7 @@
 .filter-text-input:focus,
 .filter-field .date-picker__input:focus {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 4px rgba(30, 111, 255, 0.14);
+  box-shadow: 0 0 0 4px rgba(185, 119, 42, 0.14);
   outline: none;
 }
 
@@ -230,7 +230,7 @@
 }
 
 [data-theme='dark'] .filter-mobile-trigger--active {
-  background-color: rgba(30, 111, 255, 0.15);
+  background-color: rgba(185, 119, 42, 0.15);
 }
 
 .filter-mobile-trigger__badge {

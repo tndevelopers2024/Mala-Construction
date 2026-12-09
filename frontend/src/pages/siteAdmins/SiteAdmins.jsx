@@ -10,9 +10,9 @@ import { useSites } from '../../hooks/useSites';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useToast } from '../../contexts/ToastContext';
 import Card from '../../components/ui/Card';
-import { motion } from 'framer-motion';
 import '../../styles/operational-page.css';
 import '../sites/Sites.css';
+import './SiteAdmins.css';
 
 import { GridCardSkeleton } from '../../components/ui/Skeleton';
 
@@ -212,33 +212,17 @@ export default function SiteAdmins() {
         <>
           <div className="sites-page__grid">
             {data.items.map((admin) => (
-              <motion.div
-                key={admin._id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <Card className={`site-card ${admin.isDeleted ? 'site-card--deleted' : ''}`}>
-                  <div className="site-card__header" style={{ display: 'flex', gap: 12, alignItems: 'center', margin: 0 }}>
+              <div key={admin._id} className="site-card-wrap">
+                <article className={`sup-card ${admin.isDeleted ? 'sup-card--deleted' : ''}`}>
+                  <div className="sup-card__top">
                     {admin.photo?.url ? (
-                      <img
-                        src={admin.photo.url}
-                        alt={admin.name}
-                        style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }}
-                      />
+                      <img className="sup-card__avatar" src={admin.photo.url} alt={admin.name} />
                     ) : (
-                      <div
-                        className="ui-avatar"
-                        style={{ width: 44, height: 44, borderRadius: '50%' }}
-                      >
-                        {admin.name[0]}
-                      </div>
+                      <div className="sup-card__avatar sup-card__avatar--ph">{admin.name?.[0]}</div>
                     )}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <h3 className="site-card__title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {admin.name}
-                      </h3>
-                      <span className="site-card__code">Supervisor</span>
+                    <div className="sup-card__who">
+                      <h3 title={admin.name}>{admin.name}</h3>
+                      <small>Supervisor</small>
                     </div>
                     {admin.isDeleted ? (
                       <span className="status-badge status-badge--suspended">Deleted</span>
@@ -249,87 +233,49 @@ export default function SiteAdmins() {
                     )}
                   </div>
 
-                  <div className="site-card__body" style={{ marginTop: 'var(--space-md)' }}>
-                    <div className="site-card__info-row">
-                      <Mail size={15} className="site-card__icon" />
-                      <a href={`mailto:${admin.email}`} style={{ color: 'inherit', textDecoration: 'none' }}>{admin.email}</a>
-                    </div>
-                    <div className="site-card__info-row">
-                      <Phone size={15} className="site-card__icon" />
-                      <span>{admin.phone}</span>
-                    </div>
-                    <div className="site-card__info-row">
-                      <MapPin size={15} className="site-card__icon" />
-                      <span>
-                        {admin.assignedSite ? (
-                          <strong>{admin.assignedSite.name} ({admin.assignedSite.code})</strong>
-                        ) : (
-                          <span className="site-card__unassigned">No project site assigned</span>
-                        )}
-                      </span>
+                  <div className="sup-card__info">
+                    <a href={`mailto:${admin.email}`} title={admin.email}><Mail size={14} /><span>{admin.email}</span></a>
+                    <div><Phone size={14} /><span>{admin.phone}</span></div>
+                    <div className="sup-card__site">
+                      <MapPin size={14} />
+                      {admin.assignedSite ? (
+                        <span title={admin.assignedSite.name}>{admin.assignedSite.name} <em>{admin.assignedSite.code}</em></span>
+                      ) : (
+                        <span className="site-card__unassigned">No project site assigned</span>
+                      )}
                     </div>
                   </div>
 
-                  <div className="site-card__actions">
+                  <div className="sup-card__actions">
                     {admin.isDeleted ? (
-                      <button
-                        type="button"
-                        className="site-card__btn site-card__btn--restore touch-target"
-                        onClick={() => setConfirmTarget({ type: 'restore', admin })}
-                        title="Restore supervisor account"
-                      >
-                        <RotateCcw size={16} /> Restore
+                      <button type="button" className="sup-card__btn sup-card__btn--ok" onClick={() => setConfirmTarget({ type: 'restore', admin })} title="Restore account" aria-label="Restore account">
+                        <RotateCcw size={15} /><span>Restore</span>
                       </button>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          className="site-card__btn touch-target"
-                          onClick={() => { setEditing(admin); setIsFormOpen(true); }}
-                          title="Edit details"
-                        >
-                          <Pencil size={16} /> Edit
-                        </button>
+                      <button type="button" className="sup-card__btn" onClick={() => { setEditing(admin); setIsFormOpen(true); }} title="Edit details" aria-label="Edit details">
+                        <Pencil size={15} /><span>Edit</span>
+                      </button>
                         {admin.status === 'suspended' ? (
-                          <button
-                            type="button"
-                            className="site-card__btn touch-target"
-                            onClick={() => setConfirmTarget({ type: 'activate', admin })}
-                            title="Activate account"
-                          >
-                            <ShieldCheck size={16} /> Activate
-                          </button>
+                      <button type="button" className="sup-card__btn" onClick={() => setConfirmTarget({ type: 'activate', admin })} title="Activate account" aria-label="Activate account">
+                        <ShieldCheck size={15} /><span>Activate</span>
+                      </button>
                         ) : (
-                          <button
-                            type="button"
-                            className="site-card__btn touch-target"
-                            onClick={() => setConfirmTarget({ type: 'suspend', admin })}
-                            title="Suspend account"
-                          >
-                            <ShieldX size={16} /> Suspend
-                          </button>
+                      <button type="button" className="sup-card__btn" onClick={() => setConfirmTarget({ type: 'suspend', admin })} title="Suspend account" aria-label="Suspend account">
+                        <ShieldX size={15} /><span>Suspend</span>
+                      </button>
                         )}
-                        <button
-                          type="button"
-                          className="site-card__btn touch-target"
-                          onClick={() => setConfirmTarget({ type: 'resetPassword', admin })}
-                          title="Reset Password"
-                        >
-                          <KeyRound size={16} /> Reset
-                        </button>
-                        <button
-                          type="button"
-                          className="site-card__btn site-card__btn--danger touch-target"
-                          onClick={() => setConfirmTarget({ type: 'delete', admin })}
-                          title="Delete supervisor"
-                        >
-                          <Trash2 size={16} /> Delete
-                        </button>
+                      <button type="button" className="sup-card__btn" onClick={() => setConfirmTarget({ type: 'resetPassword', admin })} title="Reset password" aria-label="Reset password">
+                        <KeyRound size={15} /><span>Reset</span>
+                      </button>
+                      <button type="button" className="sup-card__btn sup-card__btn--danger" onClick={() => setConfirmTarget({ type: 'delete', admin })} title="Delete supervisor" aria-label="Delete supervisor">
+                        <Trash2 size={15} /><span>Delete</span>
+                      </button>
                       </>
                     )}
                   </div>
-                </Card>
-              </motion.div>
+                </article>
+              </div>
             ))}
           </div>
 

@@ -116,7 +116,7 @@
 
 .kpi-icon-blue {
   background-color: rgba(99, 102, 241, 0.12);
-  color: #4f46e5;
+  color: #7a4a18;
 }
 
 .kpi-icon-green {
@@ -1546,16 +1546,16 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: rgba(59, 130, 246, 0.05);
+  background: rgba(185, 119, 42, 0.05);
   padding: 14px 16px;
   border-radius: var(--radius-md, 12px);
-  border: 1px solid rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(185, 119, 42, 0.18);
 }
 
 .attendance-add-leader-label {
   font-size: var(--font-size-2xs, 11px);
   font-weight: 700;
-  color: #2563eb;
+  color: #b9772a;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -1646,8 +1646,8 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #f5e6c8;
+  color: #9a6020;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1776,7 +1776,7 @@
 }
 
 .total-active {
-  color: #1d4ed8;
+  color: #9a6020;
 }
 
 .total-disabled {
@@ -1853,8 +1853,8 @@
 }
 
 .attendance-tab-btn--active {
-  color: var(--color-primary-600, #2563eb);
-  border-bottom-color: var(--color-primary-600, #2563eb);
+  color: var(--color-primary-600, #b9772a);
+  border-bottom-color: var(--color-primary-600, #b9772a);
   font-weight: 700;
 }
 
@@ -1890,8 +1890,8 @@
 
 .attendance-preset-btn--active {
   background: var(--color-primary-50, #eef2ff);
-  color: var(--color-primary-700, #1d4ed8);
-  border-color: var(--color-primary-400, #60a5fa);
+  color: var(--color-primary-700, #9a6020);
+  border-color: var(--color-primary-400, #ddb36a);
   font-weight: 700;
 }
 
@@ -1969,7 +1969,7 @@
 .att2-list { display: flex; flex-direction: column; gap: var(--space-xs); }
 .att2-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 92px auto;
+  grid-template-columns: minmax(0, 1fr) auto 96px 92px auto;
   align-items: center; column-gap: var(--space-md); row-gap: var(--space-xs);
   padding: 10px 14px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-success-500);
   border-radius: var(--radius-sm); background: var(--color-surface);
@@ -2002,6 +2002,21 @@
 }
 .att2-stepper input::-webkit-outer-spin-button, .att2-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .att2-stepper input:focus { background: var(--color-primary-50); }
+
+.att2-ot {
+  display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 10px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface);
+  color: var(--color-text-tertiary);
+}
+.att2-ot input {
+  width: 56px; border: 0; background: transparent; font: inherit; font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold); color: var(--color-text-primary); outline: 0;
+  appearance: textfield; -moz-appearance: textfield;
+}
+.att2-ot input::-webkit-outer-spin-button, .att2-ot input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.att2-ot:focus-within { border-color: var(--color-primary-500); }
+.att2-ot.is-disabled { opacity: 0.45; background: var(--color-steel-50); }
+.att2-stepper:has(input:disabled) { opacity: 0.5; }
 
 .att2-total { text-align: right; font-weight: var(--font-weight-bold); font-size: var(--font-size-base); color: var(--color-primary-600); font-variant-numeric: tabular-nums; }
 
@@ -2042,7 +2057,7 @@
   .att2-context { grid-template-columns: 1fr 1fr; }
   .att2-field:first-child { grid-column: 1 / -1; }
   .att2-import { grid-column: 1 / -1; }
-  .att2-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .att2-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .att2-total { text-align: left; }
   .att2-actions { justify-content: flex-end; }
   .att2-bulk { width: 100%; } .att2-bulk-btn { flex: 1; justify-content: center; }
@@ -2082,6 +2097,33 @@
 /* Roster table inside the glass panel: transparent rows, sticky tinted header, clear hover */
 .glass-panel .worker-payments-card__table-wrapper { border: 0; background: transparent; border-radius: 0; max-height: 62vh; overflow: auto; }
 .glass-panel .worker-payments-card__table thead th { position: sticky; top: 0; z-index: 3; background: var(--g-tint-strong); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.glass-panel .worker-payments-card__table tr:hover td { background: rgba(37, 99, 235, 0.06); }
+.glass-panel .worker-payments-card__table tr:hover td { background: rgba(185, 119, 42, 0.06); }
 .glass-panel .attendance-table__row td { padding-top: 12px; padding-bottom: 12px; }
 .glass-panel .attendance-table__footer { background: transparent; }
+
+/* ---- Weekly payroll: week navigator ---- */
+.wkbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+.wknav {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px; border-radius: 20px;
+  background: linear-gradient(135deg, #2a2118 0%, #15110c 100%); box-shadow: var(--shadow-md);
+}
+.wknav__arrow {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; border: 1px solid rgba(230, 189, 114, 0.22);
+  background: rgba(255, 255, 255, 0.05); color: #e6bd72; cursor: pointer; transition: background-color 0.15s, transform 0.15s;
+}
+.wknav__arrow:hover { background: rgba(230, 189, 114, 0.18); }
+.wknav__arrow:active { transform: scale(0.95); }
+.wknav__label { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 250px; padding: 0 14px; gap: 2px; }
+.wknav__label small { display: flex; align-items: center; gap: 8px; font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(246, 231, 200, 0.6); }
+.wknav__label small b { padding: 2px 8px; border-radius: 999px; background: rgba(230, 189, 114, 0.2); color: #f0cf8c; font-weight: 700; letter-spacing: 0.08em; }
+.wknav__label strong { font-family: var(--font-family-display); font-size: 1.1rem; font-weight: 600; color: #fbf4e6; white-space: nowrap; font-variant-numeric: lining-nums; }
+.wkbar__jump { display: inline-flex; align-items: center; gap: 8px; }
+.wkbar__jump .date-picker { min-width: 170px; }
+.wkbar__today {
+  height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface);
+  color: var(--color-primary-700, #8a561d); font-weight: 600; font-size: var(--font-size-sm); cursor: pointer;
+}
+.wkbar__today:hover { background: var(--color-primary-50); }
+.wkbar__site { width: 240px; max-width: 100%; height: 44px; }
+.wkbar__actions { margin-left: auto; display: flex; gap: 8px; }
+@media (max-width: 760px) { .wknav { width: 100%; justify-content: space-between; } .wknav__label { min-width: 0; flex: 1; } .wkbar__actions { margin-left: 0; } }

@@ -4,54 +4,65 @@
  * No component should hand-roll a hex code or a one-off px value.
  */
 :root {
-  /* ---- Color: brand (SaaS blue accent) ---- */
-  --color-primary-50: #eef4ff;
-  --color-primary-100: #cce0ff;
-  --color-primary-300: #66a8ff;
-  --color-primary-500: #2563eb; /* primary accent blue */
-  --color-primary-600: #1d4ed8;
-  --color-primary-700: #1345a8;
-  --color-primary-900: #0b2a5a;
+  /* ---- Color: brand — "Ink & Bronze" (warm black, ivory, bronze taken from the Mala logo) ---- */
+  --color-primary-50: #fbf5ea;
+  --color-primary-100: #f5e6c8;
+  --color-primary-200: #ebcf9b;
+  --color-primary-300: #ddb36a;
+  --color-primary-400: #cf9847;
+  --color-primary-500: #b9772a; /* bronze accent */
+  --color-primary-600: #9a6020;
+  --color-primary-700: #7a4a18;
+  --color-primary-900: #3f2709;
+  --color-gold: #e6bd72;        /* highlight used on dark surfaces */
 
-  --color-steel-50: #f6f8fc;
-  --color-steel-100: #f1f5f9;
-  --color-steel-200: #e2e8f0;
-  --color-steel-300: #cbd5e1;
-  --color-steel-400: #94a3b8;
-  --color-steel-500: #64748b;
-  --color-steel-600: #475569;
-  --color-steel-700: #334155;
-  --color-steel-800: #1e293b;
-  --color-steel-900: #0f172a;
+  --color-ink-950: #0d0b09;
+  --color-ink-900: #14110e;
+  --color-ink-800: #1c1813;
+  --color-ink-700: #27221b;
+  --color-ink-600: #383127;
+
+  /* warm stone neutrals (named "steel" for backwards compatibility) */
+  --color-steel-50: #faf8f4;
+  --color-steel-100: #f4f0e8;
+  --color-steel-200: #e8e2d6;
+  --color-steel-300: #d6cdbd;
+  --color-steel-400: #a89f90;
+  --color-steel-500: #7b7366;
+  --color-steel-600: #5c5549;
+  --color-steel-700: #403a31;
+  --color-steel-800: #2a2620;
+  --color-steel-900: #171410;
 
   /* ---- Semantic ---- */
-  --color-success-500: #16a34a;
-  --color-success-100: #dcfce7;
-  --color-warning-500: #eab308;
-  --color-warning-100: #fef9c3;
-  --color-danger-500: #dc2626;
-  --color-danger-100: #fee2e2;
-  --color-info-500: #0284c7;
-  --color-info-100: #e0f2fe;
+  --color-success-500: #3f8a5f;
+  --color-success-100: #dcefe3;
+  --color-warning-500: #c98a1b;
+  --color-warning-100: #f8ecd0;
+  --color-danger-500: #b4443a;
+  --color-danger-100: #f6dcd8;
+  --color-info-500: #4a7a99;
+  --color-info-100: #dce9f1;
 
-  /* ---- Surface (light mode defaults; overridden under [data-theme="dark"]) ---- */
-  --color-bg: var(--color-steel-50);
-  --color-surface: #ffffff;
+  /* ---- Surface (light mode: ivory stone; overridden under [data-theme="dark"]) ---- */
+  --color-bg: #f5f1ea;
+  --color-surface: #fffefb;
   --color-surface-raised: #ffffff;
-  --color-border: var(--color-steel-200);
-  --color-text-primary: var(--color-steel-900);
-  --color-text-secondary: var(--color-steel-500);
+  --color-border: #e8e2d6;
+  --color-text-primary: #1a1612;
+  --color-text-secondary: #6e665a;
+  --color-text-tertiary: #8d8576;
   --color-text-inverse: #ffffff;
-  /* ---- Sidebar Tokens (Light Mode Defaults) ---- */
-  --color-sidebar-bg: #ffffff;
-  --color-sidebar-text: var(--color-steel-600);
-  --color-sidebar-text-hover: var(--color-steel-900);
-  --color-sidebar-text-active: var(--color-primary-600);
-  --color-sidebar-border: var(--color-steel-200);
-  --color-sidebar-group-label: var(--color-steel-400);
-  --color-sidebar-hover-bg: var(--color-steel-100);
-  --color-sidebar-active-bg: var(--color-primary-50);
-  --color-sidebar-active-border: var(--color-primary-500);
+  /* ---- Sidebar: warm black in BOTH themes (the signature dark/light contrast) ---- */
+  --color-sidebar-bg: var(--color-ink-900);
+  --color-sidebar-text: #b5ab9b;
+  --color-sidebar-text-hover: #ffffff;
+  --color-sidebar-text-active: #f8e6bf;
+  --color-sidebar-border: rgba(255, 255, 255, 0.07);
+  --color-sidebar-group-label: #7b7366;
+  --color-sidebar-hover-bg: rgba(255, 255, 255, 0.05);
+  --color-sidebar-active-bg: rgba(230, 189, 114, 0.13);
+  --color-sidebar-active-border: var(--color-gold);
 
   /* ---- Spacing scale ---- */
   --space-3xs: 0.125rem;
@@ -65,19 +76,20 @@
   --space-3xl: 4rem;
 
   /* ---- Radius ---- */
-  --radius-sm: 10px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-card: 14px;
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-card: 20px;
   --radius-full: 9999px;
 
   /* ---- Shadow (soft, restrained) ---- */
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 6px 16px rgba(15, 23, 42, 0.07);
-  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --shadow-sm: 0 1px 2px rgba(48, 32, 10, 0.05), 0 2px 8px -2px rgba(48, 32, 10, 0.06);
+  --shadow-md: 0 2px 4px rgba(48, 32, 10, 0.05), 0 12px 28px -8px rgba(48, 32, 10, 0.14);
+  --shadow-lg: 0 4px 8px rgba(48, 32, 10, 0.06), 0 24px 48px -12px rgba(48, 32, 10, 0.22);
 
   /* ---- Typography ---- */
-  --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-base: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-display: 'Playfair Display', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-size-xs: clamp(0.7rem, 0.68rem + 0.1vw, 0.75rem);
   --font-size-sm: clamp(0.8rem, 0.78rem + 0.1vw, 0.875rem);
   --font-size-base: clamp(0.9rem, 0.88rem + 0.1vw, 1rem);
@@ -104,9 +116,9 @@
   --breakpoint-desktop-min: 1025px;
 
   /* ---- Layout ---- */
-  --sidebar-width: 220px;
+  --sidebar-width: 272px;
   --sidebar-width-collapsed: 72px;
-  --topbar-height: 64px;
+  --topbar-height: 76px;
   --z-sidebar: 100;
   --z-topbar: 90;
   --z-modal: 1000;
@@ -114,22 +126,29 @@
 }
 
 [data-theme='dark'] {
-  --color-bg: var(--color-steel-900);
-  --color-surface: var(--color-steel-800);
-  --color-surface-raised: #24314a;
-  --color-border: var(--color-steel-700);
-  --color-text-primary: var(--color-steel-50);
-  --color-text-secondary: var(--color-steel-400);
-  --color-sidebar-bg: #0f172a;
-  --color-sidebar-text: var(--color-steel-400);
-  --color-sidebar-text-hover: #ffffff;
-  --color-sidebar-text-active: #ffffff;
-  --color-sidebar-border: var(--color-steel-800);
-  --color-sidebar-group-label: var(--color-steel-500);
-  --color-sidebar-hover-bg: rgba(255, 255, 255, 0.06);
-  --color-sidebar-active-bg: rgba(30, 111, 255, 0.15);
-  --color-sidebar-active-border: var(--color-primary-500);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --color-bg: #0f0d0b;
+  --color-surface: #1a1713;
+  --color-surface-raised: #231f19;
+  --color-border: #322c24;
+  --color-text-primary: #f4efe6;
+  --color-text-secondary: #aba191;
+  --color-text-tertiary: #857c6d;
+  --color-sidebar-bg: #0b0907;
+  --color-primary-50: rgba(230, 189, 114, 0.12);
+  --color-primary-500: #cf9847;
+  --color-primary-600: #e0ad5c;
+  --color-primary-700: #ebc27e;
+  --color-steel-50: #1f1b16;
+  --color-steel-100: #26211b;
+  --color-steel-200: #322c24;
+  --color-steel-300: #463e33;
+  --color-steel-400: #857c6d;
+  --color-steel-500: #a89f90;
+  --color-steel-600: #c0b7a7;
+  --color-steel-700: #d6cdbd;
+  --color-steel-800: #e8e2d6;
+  --color-steel-900: #f4efe6;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
 }

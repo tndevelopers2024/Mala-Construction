@@ -21,7 +21,7 @@ async function createMaterial(data, actor, file, req) {
 
   const material = await materialRepository.create({
     site: data.site,
-    invoiceNumber: data.invoiceNumber,
+    invoiceNumber: data.invoiceNumber || 'N/A',
     supplier: supplier._id,
     materialName: data.materialName,
     category: data.category,
@@ -47,7 +47,7 @@ async function createMaterial(data, actor, file, req) {
     recipient: null,
     type: 'system_update',
     title: 'Material Purchase Added',
-    message: `${actor.name} added ${data.quantity} ${data.unit} of ${data.materialName} under Invoice #${data.invoiceNumber}.`,
+    message: `${actor.name} added ${data.quantity} ${data.unit} of ${data.materialName} ${data.invoiceNumber ? `under Invoice #${data.invoiceNumber}` : 'from ' + supplier.name}.`,
     relatedEntity: { kind: 'Material', id: material._id },
     site: data.site
   });

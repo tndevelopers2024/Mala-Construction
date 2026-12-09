@@ -163,7 +163,7 @@ async function recordAttendance(data, actor, file) {
   record = await attendanceRepo.findById(record._id);
 
   await logActivity({
-    actor: actor._id,
+    actor,
     site,
     action: 'create',
     entityType: 'Attendance',
@@ -330,7 +330,7 @@ async function recordBatchAttendance(payload, actor) {
   const inserted = await attendanceRepo.createMany(documentsToInsert);
 
   await logActivity({
-    actor: actor._id,
+    actor,
     site,
     action: 'create',
     entityType: 'Attendance',
@@ -504,7 +504,7 @@ async function updateAttendance(id, data, actor, file) {
   const updated = await attendanceRepo.updateById(id, payload);
 
   await logActivity({
-    actor: actor._id,
+    actor,
     site: existing.site._id || existing.site,
     action: 'updated',
     entityType: 'Attendance',
@@ -524,7 +524,7 @@ async function deleteAttendance(id, actor) {
   const deleted = await attendanceRepo.softDelete(id, actor._id);
 
   await logActivity({
-    actor: actor._id,
+    actor,
     site: existing.site._id || existing.site,
     action: 'deleted',
     entityType: 'Attendance',
@@ -701,7 +701,7 @@ async function getDailyAttendance(queryParams, actor) {
       const workerCount = isMarked ? (rec.workerCount ?? 0) : (leader.workerCount ?? 1);
       const dailyWage = isMarked ? (rec.dailyWage ?? 0) : (leader.dailyWage ?? 0);
       const status = isMarked ? (rec.status || (rec.workerCount > 0 ? 'present' : 'absent')) : 'not_marked';
-      const totalAmount = isMarked ? workerCount * dailyWage : 0;
+      const totalAmount = isMarked ? (rec.totalAmount ?? workerCount * dailyWage) : 0;
 
       if (isMarked && (status === 'present' || workerCount > 0)) {
         presentLeaders++;
@@ -730,6 +730,8 @@ async function getDailyAttendance(queryParams, actor) {
         attendanceId: rec ? rec._id : null,
         isMarked,
         remarks: rec ? rec.remarks || '' : '',
+        overtimeHours: rec ? rec.overtimeHours || 0 : 0,
+        overtimeAmount: rec ? rec.overtimeAmount || 0 : 0,
       };
     });
 
@@ -806,7 +808,7 @@ async function getDailyAttendance(queryParams, actor) {
       const workerCount = isMarked ? (rec.workerCount ?? 0) : (leader.workerCount ?? 1);
       const dailyWage = isMarked ? (rec.dailyWage ?? 0) : (leader.dailyWage ?? 0);
       const status = isMarked ? (rec.status || (rec.workerCount > 0 ? 'present' : 'absent')) : 'not_marked';
-      const totalAmount = isMarked ? workerCount * dailyWage : 0;
+      const totalAmount = isMarked ? (rec.totalAmount ?? workerCount * dailyWage) : 0;
 
       leaderRows.push({
         _id: rec ? rec._id.toString() : key,
@@ -824,6 +826,8 @@ async function getDailyAttendance(queryParams, actor) {
         attendanceId: rec ? rec._id : null,
         isMarked,
         remarks: rec ? rec.remarks || '' : '',
+        overtimeHours: rec ? rec.overtimeHours || 0 : 0,
+        overtimeAmount: rec ? rec.overtimeAmount || 0 : 0,
       });
     });
   });
@@ -879,8 +883,11 @@ async function saveDailyAttendance(payload, actor) {
 
     const count = Number(item.workerCount) >= 0 ? Number(item.workerCount) : (workerDoc.workerCount ?? 1);
     const wage = item.dailyWage !== undefined && item.dailyWage !== null ? Number(item.dailyWage) : (workerDoc.dailyWage ?? 0);
-    const totalCost = Math.round(count * wage * 100) / 100;
     const recStatus = count > 0 ? 'present' : 'absent';
+    // OT hours are per labour; paid at wage/8 per hour for every labour in the gang.
+    const otHours = count > 0 ? Math.max(0, Number(item.overtimeHours) || 0) : 0;
+    const otAmount = Math.round(count * otHours * (wage / 8) * 100) / 100;
+    const totalCost = Math.round((count * wage + otAmount) * 100) / 100;
 
     let profName = '';
     if (workerDoc.profession) {
@@ -907,6 +914,8 @@ async function saveDailyAttendance(payload, actor) {
           status: recStatus,
           workerCount: count,
           dailyWage: wage,
+          overtimeHours: otHours,
+          overtimeAmount: otAmount,
           totalAmount: totalCost,
           dailyLabourCost: totalCost,
           remarks: item.remarks ? item.remarks.trim() : '',
@@ -921,7 +930,7 @@ async function saveDailyAttendance(payload, actor) {
   }
 
   await logActivity({
-    actor: actor._id,
+    actor,
     site: targetSiteId,
     action: 'create',
     entityType: 'Attendance',
@@ -1064,7 +1073,117 @@ async function getAttendanceHistory(queryParams, actor) {
   };
 }
 
+const { localKey, dateKey: attendanceDateKey } = require('../utils/week');
+
+/**
+ * Weekly payroll for the Sunday → Saturday week containing `date`.
+ * One row per worker leader with a per-day breakdown, OT and amount payable.
+ */
+async function getWeeklyPayroll(queryParams, actor) {
+  const { siteId, date } = queryParams;
+  const siteFilter = resolveSiteScope(actor, siteId);
+
+  const { isoDateStr } = parseDayBounds(date);
+  const [y, m, d] = isoDateStr.split('-').map(Number);
+  const anchor = new Date(y, m - 1, d);
+  const weekStart = new Date(y, m - 1, d - anchor.getDay()); // Sunday
+  const days = [];
+  for (let i = 0; i < 7; i += 1) {
+    const dt = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+    days.push(localKey(dt));
+  }
+  const dayIndex = new Map(days.map((k, i) => [k, i]));
+
+  const rangeStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - 1);
+  const rangeEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 8);
+
+  const records = await Attendance.find({
+    ...siteFilter,
+    isDeleted: false,
+    date: { $gte: rangeStart, $lte: rangeEnd },
+  })
+    .populate('site', 'name code')
+    .populate('profession', 'name')
+    .populate('worker', 'name workerId');
+
+  const rowMap = new Map();
+  records.forEach((rec) => {
+    const idx = dayIndex.get(attendanceDateKey(rec.date));
+    if (idx === undefined) return;
+    const count = rec.workerCount || 0;
+    const isPresent = rec.status !== 'absent' && count > 0;
+
+    const siteKey = (rec.site?._id || rec.site || '').toString();
+    const workerKey = (rec.worker?._id || rec.worker || rec.workerName || '').toString();
+    const key = `${siteKey}_${workerKey}`;
+    if (!rowMap.has(key)) {
+      rowMap.set(key, {
+        worker: rec.worker?._id || rec.worker || null,
+        workerId: rec.worker?.workerId || '',
+        name: rec.workerName || rec.worker?.name || 'Worker',
+        profession: rec.profession?.name || rec.professionName || '',
+        site: rec.site ? { _id: rec.site._id, name: rec.site.name, code: rec.site.code } : null,
+        daysPresent: 0,
+        labourDays: 0,
+        overtimeHours: 0,
+        otLabourHours: 0,
+        basePay: 0,
+        overtimePay: 0,
+        totalPay: 0,
+        days: days.map((k) => ({ date: k, marked: false, workerCount: 0, overtimeHours: 0, amount: 0 })),
+      });
+    }
+    const row = rowMap.get(key);
+    const otHours = isPresent ? rec.overtimeHours || 0 : 0;
+    const otPay = isPresent ? rec.overtimeAmount || 0 : 0;
+    const total = isPresent ? rec.totalAmount || 0 : 0;
+
+    row.days[idx] = {
+      date: days[idx],
+      marked: true,
+      workerCount: isPresent ? count : 0,
+      overtimeHours: otHours,
+      amount: total,
+    };
+    if (isPresent) {
+      row.daysPresent += 1;
+      row.labourDays += count;
+      row.overtimeHours += otHours;
+      row.otLabourHours += otHours * count;
+      row.overtimePay += otPay;
+      row.totalPay += total;
+      row.basePay += total - otPay;
+    }
+  });
+
+  const round = (n) => Math.round(n * 100) / 100;
+  const rows = Array.from(rowMap.values())
+    .map((r) => ({
+      ...r,
+      overtimePay: round(r.overtimePay),
+      basePay: round(r.basePay),
+      totalPay: round(r.totalPay),
+    }))
+    .sort((a, b) => (a.site?.name || '').localeCompare(b.site?.name || '') || a.name.localeCompare(b.name));
+
+  const summary = rows.reduce(
+    (acc, r) => ({
+      leaders: acc.leaders + 1,
+      labourDays: acc.labourDays + r.labourDays,
+      overtimeHours: acc.overtimeHours + r.overtimeHours,
+      basePay: acc.basePay + r.basePay,
+      overtimePay: acc.overtimePay + r.overtimePay,
+      totalPay: acc.totalPay + r.totalPay,
+    }),
+    { leaders: 0, labourDays: 0, overtimeHours: 0, basePay: 0, overtimePay: 0, totalPay: 0 }
+  );
+  Object.keys(summary).forEach((k) => { summary[k] = round(summary[k]); });
+
+  return { weekStart: days[0], weekEnd: days[6], days, rows, summary };
+}
+
 module.exports = {
+  getWeeklyPayroll,
   recordAttendance,
   recordBatchAttendance,
   getAttendanceList,

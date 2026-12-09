@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Menu, Moon, Sun, Search, Bell, Mail, AlertTriangle, CreditCard,
-  CheckCircle, XCircle, Info, Shield
+  CheckCircle, XCircle, Info, Shield, CalendarDays
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -38,7 +38,7 @@ const getNotificationIcon = (type) => {
     case 'worker_payment':
       return { icon: <CreditCard {...props} />, bg: '#dcfce7', color: '#22c55e' };
     case 'expense_added':
-      return { icon: <Info {...props} />, bg: '#eff6ff', color: '#3b82f6' };
+      return { icon: <Info {...props} />, bg: '#fbf5ea', color: '#cf9847' };
     case 'expense_approved':
       return { icon: <CheckCircle {...props} />, bg: '#dcfce7', color: '#22c55e' };
     case 'expense_rejected':
@@ -104,6 +104,10 @@ export default function Topbar({ onOpenSidebar }) {
       </div>
 
       <div className="topbar__actions">
+        <div className="topbar__date" aria-label="Today's date">
+          <CalendarDays size={15} aria-hidden="true" />
+          {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+        </div>
         {/* <button
           type="button"
           className="topbar__icon-btn topbar__search-toggle touch-target"

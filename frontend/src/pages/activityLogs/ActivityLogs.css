@@ -22,7 +22,7 @@
 .activity-log__action--update {
   /* background: var(--color-primary-50) !important; */
   color: var(--color-primary-600) !important;
-  border: 1px solid rgba(30, 111, 255, 0.1);
+  border: 1px solid rgba(185, 119, 42, 0.1);
 }
 
 .activity-log__action--delete {

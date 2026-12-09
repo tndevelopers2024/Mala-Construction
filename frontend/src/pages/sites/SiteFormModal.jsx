@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ImagePlus, X as XIcon } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import Drawer from '../../components/drawers/Drawer';
 import Button from '../../components/common/Button';
@@ -17,6 +18,7 @@ const DEFAULTS = {
   state: '',
   country: 'India',
   startDate: '',
+  projectValue: '',
   contactNumber: '',
   description: '',
 };
@@ -26,6 +28,10 @@ export default function SiteFormModal({ isOpen, onClose, site }) {
   const createSite = useCreateSite();
   const updateSite = useUpdateSite();
   const toast = useToast();
+  const fileRef = useRef(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [preview, setPreview] = useState('');
+  const [removeImage, setRemoveImage] = useState(false);
 
   const {
     register,
@@ -44,11 +50,30 @@ export default function SiteFormModal({ isOpen, onClose, site }) {
           ? { ...DEFAULTS, ...site, startDate: site.startDate ? site.startDate.slice(0, 10) : '' }
           : DEFAULTS
       );
+      setImageFile(null);
+      setRemoveImage(false);
+      setPreview(site?.image?.url || '');
     }
   }, [isOpen, site, reset]);
 
+  const pickImage = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { toast.error('Image must be under 5 MB.'); return; }
+    setImageFile(f);
+    setRemoveImage(false);
+    setPreview(URL.createObjectURL(f));
+  };
+  const clearImage = () => {
+    setImageFile(null);
+    setPreview('');
+    setRemoveImage(!!site?.image?.url);
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
   const onSubmit = async (values) => {
     try {
+      values = { ...values, imageFile, removeImage };
       if (isEditMode) {
         await updateSite.mutateAsync({ id: site._id, payload: values });
         toast.success('Site updated.');
@@ -80,6 +105,23 @@ export default function SiteFormModal({ isOpen, onClose, site }) {
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+        <div className="site-upload">
+          {preview ? (
+            <div className="site-upload__preview">
+              <img src={preview} alt="Site" />
+              <button type="button" className="site-upload__clear" onClick={clearImage} aria-label="Remove photo"><XIcon size={14} /></button>
+              <button type="button" className="site-upload__change" onClick={() => fileRef.current?.click()}>Change photo</button>
+            </div>
+          ) : (
+            <button type="button" className="site-upload__drop" onClick={() => fileRef.current?.click()}>
+              <ImagePlus size={22} />
+              <strong>Upload site photo</strong>
+              <span>JPG, PNG or WebP · up to 5 MB</span>
+            </button>
+          )}
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={pickImage} />
+        </div>
+
         <FormField label="Site name" required error={errors.name?.message}>
           <input className="form-input" {...register('name', { required: 'Site name is required' })} />
         </FormField>
@@ -106,6 +148,10 @@ export default function SiteFormModal({ isOpen, onClose, site }) {
 
         <FormField label="Start date" error={errors.startDate?.message}>
           <DatePickerInput id="site-start-date" value={watch('startDate')} onChange={(value) => setValue('startDate', value)} placeholder="Start date" />
+        </FormField>
+
+        <FormField label="Project value (₹)" error={errors.projectValue?.message} hint="Total contract value — used to calculate profit on the project dashboard">
+          <input type="number" min="0" step="any" className="form-input" {...register('projectValue')} />
         </FormField>
 
         <FormField label="Contact number" error={errors.contactNumber?.message}>

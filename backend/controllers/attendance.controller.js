@@ -41,6 +41,11 @@ const getWeeklyReport = asyncHandler(async (req, res) => {
   res.json({ success: true, data: report });
 });
 
+const getWeeklyPayroll = asyncHandler(async (req, res) => {
+  const data = await attendanceService.getWeeklyPayroll(req.query, req.user);
+  res.json({ success: true, data });
+});
+
 const getContractors = asyncHandler(async (req, res) => {
   const list = await attendanceService.getContractors(req.query, req.user);
   res.json({ success: true, data: list });
@@ -75,6 +80,7 @@ module.exports = {
   deleteAttendance,
   getAttendanceStats,
   getWeeklyReport,
+  getWeeklyPayroll,
   getContractors,
   getPreviousDayWorkers,
   getDailyAttendance,

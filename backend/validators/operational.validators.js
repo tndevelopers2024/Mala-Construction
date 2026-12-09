@@ -18,7 +18,7 @@ const idParamSchema = z.object({ id: objectId });
 
 const createMaterialSchema = z.object({
   site: objectId,
-  invoiceNumber: z.string().trim().min(1).max(100),
+  invoiceNumber: z.string().trim().max(100).optional(), // bill no. is often missing for day-to-day purchases
   supplierName: z.string().trim().min(1).max(150),
   materialName: z.string().trim().min(1).max(200),
   category: objectId,

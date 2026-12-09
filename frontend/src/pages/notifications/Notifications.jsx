@@ -50,7 +50,7 @@ const getNotificationIcon = (type) => {
     case 'worker_payment':
       return { icon: <CreditCard {...props} />, bg: '#dcfce7', color: '#22c55e' };
     case 'expense_added':
-      return { icon: <Info {...props} />, bg: '#eff6ff', color: '#3b82f6' };
+      return { icon: <Info {...props} />, bg: '#fbf5ea', color: '#cf9847' };
     case 'expense_approved':
       return { icon: <CheckCircle {...props} />, bg: '#dcfce7', color: '#22c55e' };
     case 'expense_rejected':

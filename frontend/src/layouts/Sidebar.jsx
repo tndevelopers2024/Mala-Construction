@@ -10,8 +10,46 @@ import './Sidebar.css';
  * `isOpen`/`onClose` drive the off-canvas drawer behavior on mobile/tablet.
  * `isCollapsed` drives the icon-only rail behavior on desktop.
  */
+const MARK = 'https://res.cloudinary.com/rlokioxu/image/upload/v1784539749/mala_favicon_zzxouc.png';
+
+function Brand({ compact }) {
+  return (
+    <div className={`sidebar__brand${compact ? ' sidebar__brand--collapsed' : ''}`}>
+      <img src={MARK} alt="Mala Constructions" className="sidebar__logo-icon" />
+      {!compact && (
+        <div className="sidebar__wordmark">
+          <strong>MALA</strong>
+          <span>Constructions</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ROLE_LABEL = { super_admin: 'Super admin', site_admin: 'Site admin' };
+
+function UserCard({ compact, user, role, onLogout }) {
+  const name = user?.name || 'Account';
+  return (
+    <div className={`sidebar__user${compact ? ' sidebar__user--collapsed' : ''}`}>
+      <div className="sidebar__avatar">
+        {user?.photo?.url ? <img src={user.photo.url} alt="" /> : name[0]?.toUpperCase()}
+      </div>
+      {!compact && (
+        <div className="sidebar__user-text">
+          <strong>{name}</strong>
+          <span>{ROLE_LABEL[role] || role}</span>
+        </div>
+      )}
+      <button type="button" className="sidebar__logout touch-target" onClick={onLogout} aria-label="Log out" title="Log out">
+        <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse }) {
-  const { role, requestLogout } = useAuth();
+  const { role, user, requestLogout } = useAuth();
 
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -45,23 +83,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
       {/* Desktop rail - collapses width, no overlay */}
       <aside className={`sidebar${isCollapsed ? ' sidebar--collapsed' : ''}`}>
         <div className="sidebar__header">
-          {isCollapsed ? (
-            <div className="sidebar__brand sidebar__brand--collapsed">
-              <img
-                src="https://res.cloudinary.com/rlokioxu/image/upload/v1784539749/mala_favicon_zzxouc.png"
-                alt="Mala Constructions"
-                className="sidebar__logo-icon"
-              />
-            </div>
-          ) : (
-            <div className="sidebar__brand">
-              <img
-                src="https://res.cloudinary.com/rlokioxu/image/upload/v1784539749/Mala_Construction_logo_oyced2.png"
-                alt="Mala Constructions"
-                className="sidebar__logo-img"
-              />
-            </div>
-          )}
+          <Brand compact={isCollapsed} />
           <button
             type="button"
             className="sidebar__collapse-btn touch-target"
@@ -84,10 +106,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
           </NavLink>
         </div> */}
 
-        <button type="button" className="sidebar__logout touch-target" onClick={requestLogout}>
-          <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
-          {!isCollapsed && <span>Logout</span>}
-        </button>
+        <UserCard compact={isCollapsed} user={user} role={role} onLogout={requestLogout} />
 
         {/* <div className="sidebar__cta" role="note">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -118,22 +137,13 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
               transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
             >
               <div className="sidebar__header">
-                <div className="sidebar__brand">
-                  <img
-                    src="https://res.cloudinary.com/rlokioxu/image/upload/v1784539749/Mala_Construction_logo_oyced2.png"
-                    alt="Mala Constructions"
-                    className="sidebar__logo-img"
-                  />
-                </div>
+                <Brand />
                 <button type="button" className="sidebar__collapse-btn touch-target" onClick={onClose} aria-label="Close menu">
                   <X size={20} />
                 </button>
               </div>
               {sidebarContent}
-              <button type="button" className="sidebar__logout touch-target" onClick={requestLogout}>
-                <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
-                <span>Logout</span>
-              </button>
+              <UserCard user={user} role={role} onLogout={requestLogout} />
             </motion.aside>
           </>
         )}

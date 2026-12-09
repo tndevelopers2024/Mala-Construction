@@ -4,8 +4,10 @@ import AppLayout from '../layouts/AppLayout';
 import Login from '../pages/auth/Login';
 import Dashboard from '../pages/dashboard/Dashboard';
 import Sites from '../pages/sites/Sites';
+import ProjectDashboard from '../pages/sites/ProjectDashboard';
 import SiteAdmins from '../pages/siteAdmins/SiteAdmins';
 import Materials from '../pages/materials/Materials';
+import Vendors from '../pages/vendors/Vendors';
 import Workers from '../pages/workers/Workers';
 import WorkerProfile from '../pages/workers/WorkerProfile';
 import Attendance from '../pages/attendance/Attendance';
@@ -33,6 +35,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/dashboard', element: <Dashboard /> },
           { path: '/materials', element: <Materials /> },
+          { path: '/vendors', element: <Vendors /> },
           { path: '/workers', element: <Workers /> },
           { path: '/workers/:id', element: <WorkerProfile /> },
           { path: '/attendance', element: <Attendance /> },
@@ -47,6 +50,7 @@ export const router = createBrowserRouter([
             element: <ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN]} />,
             children: [
               { path: '/sites', element: <Sites /> },
+              { path: '/sites/:id', element: <ProjectDashboard /> },
               { path: '/site-admins', element: <SiteAdmins /> },
               { path: '/settings', element: <Settings /> },
             ],

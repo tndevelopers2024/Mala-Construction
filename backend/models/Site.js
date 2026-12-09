@@ -9,6 +9,9 @@ const siteSchema = new mongoose.Schema(
     city: { type: String, trim: true },
     country: { type: String, trim: true, default: 'India' },
     startDate: { type: Date },
+    /** Total contract / project value (₹). Profit = projectValue − (materials + labour + other expenses). */
+    projectValue: { type: Number, default: 0, min: 0 },
+    image: { url: { type: String }, publicId: { type: String } },
     status: { type: String, enum: ['active', 'completed', 'archived'], default: 'active' },
     assignedSiteAdmin: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     contactNumber: { type: String, trim: true },

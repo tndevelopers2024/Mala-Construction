@@ -3,6 +3,7 @@ import {
   Building2,
   UserCog,
   Boxes,
+  Store,
   HardHat,
   CalendarCheck,
   Wallet,
@@ -20,7 +21,7 @@ import { ROLES } from '../constants';
  */
 export const NAV_GROUPS = [
   {
-    label: null,
+    label: 'Overview',
     items: [{ label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, roles: null }],
   },
   {
@@ -32,29 +33,32 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    label: 'Operations',
-    roles: null,
+    label: 'Procurement',
     items: [
       { label: 'Materials', to: '/materials', icon: Boxes, roles: null },
-      { label: 'Workers', to: '/workers', icon: HardHat, roles: null },
-      { label: 'Attendance Records', to: '/attendance', icon: CalendarCheck, roles: null },
-      // { label: 'Payments', to: '/payments', icon: Wallet, roles: null },
-      { label: 'Expenses', to: '/expenses', icon: Receipt, roles: null },
+      { label: 'Vendors', to: '/vendors', icon: Store, roles: null },
     ],
   },
   {
-    label: null,
+    label: 'Workforce',
+    items: [
+      { label: 'Workers', to: '/workers', icon: HardHat, roles: null },
+      { label: 'Attendance', to: '/attendance', icon: CalendarCheck, roles: null },
+    ],
+  },
+  {
+    label: 'Finance',
+    items: [{ label: 'Expenses', to: '/expenses', icon: Receipt, roles: null }],
+  },
+  {
+    label: 'Reports & Audit',
     items: [
       { label: 'Reports', to: '/reports', icon: FileBarChart2, roles: null },
       { label: 'Activity Logs', to: '/activity-logs', icon: ScrollText, roles: null },
-      // { label: 'Notifications', to: '/notifications', icon: Bell, roles: null },
     ],
   },
   {
-    label: null,
-    items: [
-      // { label: 'Settings', to: '/settings', icon: Settings, roles: [ROLES.SUPER_ADMIN] },
-      { label: 'Profile', to: '/profile', icon: User, roles: null },
-    ],
+    label: 'Account',
+    items: [{ label: 'Profile', to: '/profile', icon: User, roles: null }],
   },
 ];

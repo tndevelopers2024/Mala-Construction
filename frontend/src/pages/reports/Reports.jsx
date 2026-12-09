@@ -134,7 +134,7 @@ export default function Reports() {
       borderColor: state.isFocused ? 'var(--color-primary-500)' : 'var(--color-border)',
       color: 'var(--color-text-primary)',
       fontSize: 'var(--font-size-sm)',
-      boxShadow: state.isFocused ? '0 0 0 3px rgba(30, 111, 255, 0.15)' : 'none',
+      boxShadow: state.isFocused ? '0 0 0 3px rgba(185, 119, 42, 0.15)' : 'none',
       '&:hover': {
         borderColor: 'var(--color-primary-300)',
       }

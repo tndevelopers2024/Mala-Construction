@@ -7,10 +7,10 @@
   justify-content: center;
   min-height: 100vh;
   width: 100vw;
-  background-color: #050505;
+  background-color: #0b0907;
   background-image: 
-    radial-gradient(circle at 10% 20%, rgba(216, 27, 96, 0.22) 0%, transparent 45%),
-    radial-gradient(circle at 90% 80%, rgba(30, 111, 255, 0.22) 0%, transparent 45%);
+    radial-gradient(circle at 10% 20%, rgba(230, 189, 114, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 90% 80%, rgba(185, 119, 42, 0.26) 0%, transparent 45%);
   padding: var(--space-md);
   box-sizing: border-box;
   overflow-x: hidden;
@@ -22,7 +22,7 @@
   display: flex;
   width: min(92vw, 1220px);
   min-height: min(90vh, 760px);
-  background: #ffffff;
+  background: #fffefb;
   border-radius: 30px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
   overflow: hidden;
@@ -61,7 +61,7 @@
 .login-left__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(5, 10, 24, 0.25) 0%, rgba(5, 10, 24, 0.8) 100%);
+  background: linear-gradient(180deg, rgba(14, 10, 6, 0.30) 0%, rgba(14, 10, 6, 0.86) 100%);
   padding: 40px;
   display: flex;
   flex-direction: column;
@@ -118,7 +118,7 @@
   align-items: center;
   justify-content: center;
   padding: 40px 32px;
-  background: #ffffff;
+  background: #fffefb;
   box-sizing: border-box;
 }
 
@@ -155,7 +155,7 @@
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 34px;
   font-weight: 700;
-  color: #0f172a;
+  color: #1a1612;
   margin: 0 0 8px 0;
   letter-spacing: -0.5px;
 }
@@ -214,7 +214,7 @@
   border-radius: 12px;
   border: 1px solid #e2e8f0;
   background-color: #f8fafc;
-  color: #0f172a;
+  color: #1a1612;
   font-size: 14px;
   font-family: inherit;
   box-sizing: border-box;
@@ -233,7 +233,7 @@
 .login-input:focus {
   outline: none;
   background-color: #ffffff;
-  border-color: #0f172a;
+  border-color: #1a1612;
   box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.08);
 }
 
@@ -263,7 +263,7 @@
 }
 
 .login-password-toggle:hover {
-  color: #0f172a;
+  color: #1a1612;
 }
 
 .login-field-error {
@@ -295,7 +295,7 @@
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  accent-color: #0f172a;
+  accent-color: #1a1612;
   cursor: pointer;
 }
 

@@ -54,7 +54,7 @@ export default function CreatableSelect({
       backgroundColor: 'var(--color-surface)',
       borderColor: state.isFocused ? 'var(--color-primary-500)' : 'var(--color-border)',
       color: 'var(--color-text-primary)',
-      boxShadow: state.isFocused ? '0 0 0 4px rgba(30, 111, 255, 0.14)' : 'none',
+      boxShadow: state.isFocused ? '0 0 0 4px rgba(185, 119, 42, 0.14)' : 'none',
       transition: 'all var(--duration-fast) var(--ease-standard)',
       '&:hover': {
         borderColor: 'var(--color-primary-300)',
