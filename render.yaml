@@ -1,11 +1,11 @@
 services:
   - type: web_service
-    name: Mala Construction Backend
+    name: Mala Construction Server
     env: node
     plan: starter
     branch: main
-    buildCommand: cd backend && npm install
-    startCommand: cd backend && npm start
+    buildCommand: cd server && npm install
+    startCommand: cd server && npm start
     envVars:
       - key: NODE_ENV
         value: production

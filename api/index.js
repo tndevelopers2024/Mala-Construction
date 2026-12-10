@@ -1,10 +1,10 @@
 const path = require('path');
 const dotenv = require('dotenv');
-const connectDB = require('../backend/config/db');
-const app = require('../backend/app');
+const connectDB = require('../server/config/db');
+const app = require('../server/app');
 
-// Load backend .env when running locally from the monorepo root.
-dotenv.config({ path: path.resolve(__dirname, '../backend/.env') });
+// Load server .env when running locally from the monorepo root.
+dotenv.config({ path: path.resolve(__dirname, '../server/.env') });
 
 let dbConnection;
 

@@ -1,5 +1,5 @@
 {
-  "name": "mala-erp-backend",
+  "name": "mala-erp-server",
   "version": "1.0.0",
   "description": "MALA Construction ERP - Backend API",
   "type": "commonjs",
