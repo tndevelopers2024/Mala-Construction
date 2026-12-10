@@ -108,6 +108,10 @@ if (process.env.SERVE_FRONTEND !== 'false' && clientDistDir) {
     }
     res.sendFile(clientIndexFile);
   });
+} else {
+  app.get('/', (req, res) => {
+    res.json({ success: true, message: 'MALA ERP API is running', env: env.nodeEnv });
+  });
 }
 
 app.use(notFoundHandler);
