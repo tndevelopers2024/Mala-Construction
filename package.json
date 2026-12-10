@@ -6,8 +6,12 @@
     "backend"
   ],
   "scripts": {
-    "dev": "npm run dev --prefix frontend",
+    "dev": "node scripts/dev.js",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
+    "start": "npm start --prefix backend",
     "build": "npm run build --prefix frontend",
+    "hostinger:build": "npm run build --prefix frontend",
     "preview": "npm run preview --prefix frontend",
     "vercel-build": "npm run build --prefix frontend"
   },

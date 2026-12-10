@@ -1,3 +1,5 @@
+const fs = require('node:fs');
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -19,6 +21,7 @@ app.set('trust proxy', 1);
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: false,
   })
 );
 
@@ -77,7 +80,6 @@ app.use(
   })
 );
 
-const path = require('path');
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api', apiLimiter);
 
@@ -89,6 +91,19 @@ app.get('/api/health', (req, res) => {
 // Phase 2+ will add: app.use('/api/auth', require('./routes/auth.routes'));
 // Kept as a single mount block here so route registration order stays easy to audit.
 app.use('/api', require('./routes'));
+
+// Optional single-server SPA serving (for Hostinger Node.js Web App or VPS)
+const frontendDistDir = path.resolve(__dirname, '../frontend/dist');
+const frontendIndexFile = path.join(frontendDistDir, 'index.html');
+if (process.env.SERVE_FRONTEND !== 'false' && fs.existsSync(frontendIndexFile)) {
+  app.use(express.static(frontendDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+      return next();
+    }
+    res.sendFile(frontendIndexFile);
+  });
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);
