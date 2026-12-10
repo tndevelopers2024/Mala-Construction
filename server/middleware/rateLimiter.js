@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const env = require('../config/env');
 
 /** Helper to skip CORS preflight OPTIONS requests so they don't count towards rate limits */
