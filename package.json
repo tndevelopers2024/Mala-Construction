@@ -1,20 +1,16 @@
 {
   "name": "mala-construction",
   "private": true,
-  "workspaces": [
-    "client",
-    "server"
-  ],
   "scripts": {
     "dev": "node scripts/dev.js",
     "dev:client": "npm run dev --prefix client",
     "dev:server": "npm run dev --prefix server",
     "start": "npm start --prefix server",
     "seed:users": "npm run seed:users --prefix server",
-    "build": "npm run build --prefix client",
-    "hostinger:build": "npm run build --prefix client",
+    "build": "npm install --prefix client --include=dev && npm run build --prefix client && node -e \"const fs=require('fs');fs.rmSync('build',{recursive:true,force:true});fs.cpSync('client/build','build',{recursive:true});\"",
+    "hostinger:build": "npm run build",
     "preview": "npm run preview --prefix client",
-    "vercel-build": "npm run build --prefix client"
+    "vercel-build": "npm run build"
   },
   "engines": {
     "node": ">=20.0.0"

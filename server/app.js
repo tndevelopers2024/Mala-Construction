@@ -93,9 +93,14 @@ app.get('/api/health', (req, res) => {
 app.use('/api', require('./routes'));
 
 // Optional single-server SPA serving (for Hostinger Node.js Web App or VPS)
-const clientDistDir = path.resolve(__dirname, '../client/dist');
-const clientIndexFile = path.join(clientDistDir, 'index.html');
-if (process.env.SERVE_FRONTEND !== 'false' && fs.existsSync(clientIndexFile)) {
+const candidateDistDirs = [
+  path.resolve(__dirname, '../client/build'),
+  path.resolve(__dirname, '../build'),
+  path.resolve(__dirname, '../client/dist'),
+];
+const clientDistDir = candidateDistDirs.find((dir) => fs.existsSync(path.join(dir, 'index.html')));
+if (process.env.SERVE_FRONTEND !== 'false' && clientDistDir) {
+  const clientIndexFile = path.join(clientDistDir, 'index.html');
   app.use(express.static(clientDistDir));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
