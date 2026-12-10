@@ -2,18 +2,20 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft, Pencil, Check, X, TrendingUp, TrendingDown, Package, HardHat, Receipt, Wallet, Store,
-  LayoutDashboard, CalendarRange, Download, Printer, Inbox,
+  LayoutDashboard, CalendarRange, Download, Printer, Inbox, HandCoins, Plus, Trash2,
 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/common/Button';
 import { CardSkeleton } from '../../components/ui/Skeleton';
-import { useSiteFinancials, useUpdateSite } from '../../hooks/useSites';
+import { useSiteFinancials, useUpdateSite, useDeleteCustomerPayment } from '../../hooks/useSites';
+import CustomerPaymentDrawer, { STAGES } from './CustomerPaymentDrawer';
 import { useToast } from '../../contexts/ToastContext';
 import { formatCurrency, formatDate } from '../../utils/format';
 import './ProjectDashboard.css';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'customer', label: 'Customer payments', icon: HandCoins },
   { id: 'vendors', label: 'Vendors', icon: Store },
   { id: 'materials', label: 'Materials', icon: Package },
   { id: 'labour', label: 'Labour', icon: HardHat },
@@ -80,6 +82,9 @@ export default function ProjectDashboard() {
   const updateSite = useUpdateSite();
   const [tab, setTab] = useState('overview');
   const [editing, setEditing] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const [payPreset, setPayPreset] = useState(null);
+  const delPayment = useDeleteCustomerPayment(id);
   const [valueInput, setValueInput] = useState('');
   const data = query.data;
 
@@ -107,10 +112,17 @@ export default function ProjectDashboard() {
     );
   }
 
+  const fmt = formatCurrency;
   const { totals, labour, cash, site } = data;
   const hasValue = data.projectValue > 0;
   const inProfit = totals.profit >= 0;
-  const used = Math.min(100, totals.budgetUsedPercent ?? 0);
+  const collected = Math.min(100, totals.receivedPercent ?? 0);
+  const hasReceipts = totals.received > 0;
+  const openPay = (preset = null) => { setPayPreset(preset); setPayOpen(true); };
+  const removePayment = async (p) => {
+    if (!window.confirm(`Remove ${fmt(p.amount)} received from ${p.customerName}?`)) return;
+    try { await delPayment.mutateAsync(p._id); toast.success('Payment removed.'); } catch (e) { toast.error(e.response?.data?.message || 'Could not remove payment.'); }
+  };
   const share = (n) => (totals.totalSpent ? (n / totals.totalSpent) * 100 : 0);
   const recentWeeks = data.weekly.slice(-8);
   const maxWeek = Math.max(1, ...recentWeeks.map((w) => w.total));
@@ -120,7 +132,8 @@ export default function ProjectDashboard() {
   const exportCSV = () => {
     const lines = [
       ['Project', `"${site.name}"`], ['Project value', data.projectValue], ['Materials', totals.materials], ['Labour', totals.labour],
-      ['Other expenses', totals.otherExpenses], ['Total spent', totals.totalSpent], ['Net profit', totals.profit], [],
+      ['Other expenses', totals.otherExpenses], ['Total spent', totals.totalSpent], ['Received from customers', totals.received], ['Net profit (received - spent)', totals.profit], [],
+      ['Date', 'Customer', 'Unit', 'Type', 'Amount'], ...data.customerPayments.map((p) => [`"${formatDate(p.date)}"`, `"${p.customerName}"`, `"${p.unit}"`, STAGES[p.stage] || p.stage, p.amount]), [],
       ['Week (Sun-Sat)', 'Materials', 'Labour', 'Expenses', 'Total'],
       ...data.weekly.map((w) => [`"${weekLabel(w.weekStart)}"`, w.materials, w.labour, w.expenses, w.total]), [],
       ['Vendor', 'Purchased', 'Paid', 'Due'], ...data.vendors.map((v) => [`"${v.name}"`, v.purchased, v.paid, v.due]), [],
@@ -134,8 +147,6 @@ export default function ProjectDashboard() {
     a.download = `Project_Report_${site.code}.csv`;
     a.click();
   };
-
-  const fmt = formatCurrency;
 
   return (
     <div className="pd-page">
@@ -172,19 +183,21 @@ export default function ProjectDashboard() {
       </header>
 
       {/* Net profit — always visible */}
-      <section className={`pd-profit ${hasValue ? (inProfit ? 'pd-profit--good' : 'pd-profit--bad') : ''}`}>
+      <section className={`pd-profit ${hasReceipts ? (inProfit ? 'pd-profit--good' : 'pd-profit--bad') : ''}`}>
         <div className="pd-profit__main">
           <span>Net {inProfit ? 'profit' : 'loss'} so far</span>
-          <strong>{hasValue ? `${inProfit ? '' : '−'}${fmt(Math.abs(totals.profit))}` : '—'}</strong>
+          <strong>{hasReceipts || totals.totalSpent > 0 ? `${inProfit ? '' : '−'}${fmt(Math.abs(totals.profit))}` : '—'}</strong>
           <small>
-            {hasValue
-              ? <>{inProfit ? <TrendingUp size={14} /> : <TrendingDown size={14} />} {totals.marginPercent}% margin · {fmt(data.projectValue)} project value − {fmt(totals.totalSpent)} spent</>
-              : 'Set the project value to see your net profit'}
+            {hasReceipts
+              ? <>{inProfit ? <TrendingUp size={14} /> : <TrendingDown size={14} />} {fmt(totals.received)} received from customers − {fmt(totals.totalSpent)} spent{totals.marginPercent != null ? ` · ${totals.marginPercent}% margin` : ''}</>
+              : 'Log customer payments to see your net profit'}
           </small>
+          {hasValue && <small className="pd-profit__alt">Expected profit once fully paid: <b>{fmt(totals.expectedProfit)}</b></small>}
         </div>
         <div className="pd-profit__meter">
-          <div className="pd-meter"><span className={totals.budgetUsedPercent > 100 ? 'is-over' : ''} style={{ width: `${hasValue ? used : 0}%` }} /></div>
-          <small>{hasValue ? `${totals.budgetUsedPercent}% of project value spent · ${fmt(Math.max(0, data.projectValue - totals.totalSpent))} left` : 'Budget used: —'}</small>
+          <div className="pd-meter"><span style={{ width: `${hasValue ? collected : 0}%` }} /></div>
+          <small>{hasValue ? `${totals.receivedPercent}% of project value collected · ${fmt(totals.outstanding)} yet to receive` : 'Set the project value to track collection'}</small>
+          <Button onClick={() => openPay()}><Plus size={15} /> Log customer payment</Button>
         </div>
       </section>
 
@@ -198,6 +211,11 @@ export default function ProjectDashboard() {
 
       {tab === 'overview' && (
         <>
+          <section className="pd-split pd-split--3">
+            <Card className="pd-tile pd-tile--good"><HandCoins size={18} /><span>Received from customers</span><strong>{fmt(totals.received)}</strong><small>{totals.receivedPercent != null ? `${totals.receivedPercent}% of project value` : `${data.customerPayments.length} payment(s)`}</small></Card>
+            <Card className="pd-tile"><HandCoins size={18} /><span>Yet to receive</span><strong>{hasValue ? fmt(totals.outstanding) : '—'}</strong><small>{hasValue ? `of ${fmt(data.projectValue)} project value` : 'Set project value'}</small></Card>
+            <Card className="pd-tile"><Wallet size={18} /><span>Total spent</span><strong>{fmt(totals.totalSpent)}</strong><small>{hasReceipts ? `${Math.round((totals.totalSpent / totals.received) * 100)}% of money received` : 'materials + labour + expenses'}</small></Card>
+          </section>
           <section className="pd-split">
             <Card className="pd-tile"><Package size={18} /><span>Materials</span><strong>{fmt(totals.materials)}</strong><small>{Math.round(share(totals.materials))}% of spend</small></Card>
             <Card className="pd-tile"><HardHat size={18} /><span>Labour (attendance)</span><strong>{fmt(totals.labour)}</strong><small>{Math.round(share(totals.labour))}% of spend · incl. OT {fmt(labour.overtime)}</small></Card>
@@ -232,6 +250,48 @@ export default function ProjectDashboard() {
                 ))}
               </div>
             )}
+          </Card>
+        </>
+      )}
+
+      {tab === 'customer' && (
+        <>
+          <section className="pd-split pd-split--3">
+            <Card className="pd-tile pd-tile--good"><HandCoins size={18} /><span>Received so far</span><strong>{fmt(totals.received)}</strong><small>{data.customerPayments.length} payment(s) from {data.customers.length} customer(s)</small></Card>
+            <Card className="pd-tile"><HandCoins size={18} /><span>Yet to receive</span><strong>{hasValue ? fmt(totals.outstanding) : '—'}</strong><small>{hasValue ? `${Math.max(0, 100 - (totals.receivedPercent || 0)).toFixed(1)}% of project value` : 'Set the project value'}</small></Card>
+            <Card className="pd-tile"><Wallet size={18} /><span>Net profit so far</span><strong>{fmt(totals.profit)}</strong><small>received − spent</small></Card>
+          </section>
+          <Card className="pd-panel">
+            <div className="pd-panel__head"><h3>Customers</h3><Button onClick={() => openPay()}><Plus size={14} /> Log payment</Button></div>
+            <DataTable
+              empty="No customer payments logged yet. Click “Log payment” to add the advance." rows={data.customers}
+              columns={[
+                { label: 'Customer', render: (c) => <><strong>{c.name}</strong>{c.unit && <div className="pd-sub">{c.unit}</div>}</> },
+                { label: 'Payments', render: (c) => c.count },
+                { label: 'Last payment', render: (c) => formatDate(c.lastDate) },
+                { label: '% of value', right: true, render: (c) => (c.percentOfValue != null ? `${c.percentOfValue}%` : '—') },
+                { label: 'Paid', right: true, render: (c) => <strong className="pd-ok">{fmt(c.paid)}</strong> },
+                { label: '', right: true, render: (c) => <button type="button" className="pd-link" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => openPay({ name: c.name, unit: c.unit })}>+ Add</button> },
+              ]}
+              footer={['Total', '', '', '', fmt(totals.received), '']}
+            />
+          </Card>
+          <Card className="pd-panel">
+            <div className="pd-panel__head"><h3>Payment history</h3></div>
+            <DataTable
+              empty="Nothing received yet." rows={data.customerPayments}
+              columns={[
+                { label: 'Date', render: (p) => formatDate(p.date) },
+                { label: 'Customer', render: (p) => <><strong>{p.customerName}</strong>{p.unit && <div className="pd-sub">{p.unit}</div>}</> },
+                { label: 'Type', render: (p) => STAGES[p.stage] || p.stage },
+                { label: 'Method', render: (p) => METHOD[p.paymentMethod] || p.paymentMethod },
+                { label: 'Reference', render: (p) => p.reference || '—' },
+                { label: '%', right: true, render: (p) => (p.percentOfValue != null ? `${p.percentOfValue}%` : '—') },
+                { label: 'Amount', right: true, render: (p) => <strong>{fmt(p.amount)}</strong> },
+                { label: '', right: true, render: (p) => <button type="button" className="pd-del" onClick={() => removePayment(p)} aria-label="Remove payment" title="Remove"><Trash2 size={14} /></button> },
+              ]}
+              footer={['Total', '', '', '', '', '', fmt(totals.received), '']}
+            />
           </Card>
         </>
       )}
@@ -367,6 +427,7 @@ export default function ProjectDashboard() {
           </Card>
         </>
       )}
+      <CustomerPaymentDrawer isOpen={payOpen} onClose={() => setPayOpen(false)} siteId={id} projectValue={data.projectValue} customers={data.customers} presetCustomer={payPreset} />
     </div>
   );
 }

@@ -30,6 +30,16 @@ const getSiteFinancials = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data });
 });
 
+const addCustomerPayment = asyncHandler(async (req, res) => {
+  const data = await siteService.addCustomerPayment(req.params.id, req.body, req.user, req);
+  res.status(201).json({ success: true, data });
+});
+
+const deleteCustomerPayment = asyncHandler(async (req, res) => {
+  await siteService.deleteCustomerPayment(req.params.id, req.params.paymentId, req.user, req);
+  res.status(200).json({ success: true, message: 'Payment removed' });
+});
+
 const updateSite = asyncHandler(async (req, res) => {
   const site = await siteService.updateSite(req.params.id, await withImage(req), req.user, req);
   res.status(200).json({ success: true, data: site });
@@ -50,4 +60,6 @@ const restoreSite = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: site });
 });
 
-module.exports = { getSiteFinancials, createSite, listSites, getSite, updateSite, archiveSite, deleteSite, restoreSite };
+module.exports = {
+  addCustomerPayment,
+  deleteCustomerPayment, getSiteFinancials, createSite, listSites, getSite, updateSite, archiveSite, deleteSite, restoreSite };

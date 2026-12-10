@@ -94,3 +94,14 @@
 
 @media (max-width: 900px) { .pd-profit { grid-template-columns: 1fr; } .pd-split--3 { grid-template-columns: 1fr; } .pd-hero__side { align-items: flex-start; } }
 @media print { .pd-back, .pd-tabs, .pd-hero__btns, .pd-link { display: none !important; } }
+
+/* ---- customer payments ---- */
+.cp-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 14px; background: var(--color-steel-100); }
+.cp-mode label { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border-radius: 11px; font-size: var(--font-size-sm); font-weight: 600; cursor: pointer; color: var(--color-text-secondary); }
+.cp-mode label.is-on { background: #1d1711; color: #f6e7c8; }
+.cp-mode input { position: absolute; opacity: 0; pointer-events: none; }
+.pd-tile--good strong { color: #2f6f4a; }
+.pd-del { border: 0; background: transparent; color: var(--color-text-tertiary, #94a3b8); cursor: pointer; padding: 4px; border-radius: 8px; }
+.pd-del:hover { color: var(--color-danger-500); background: var(--color-danger-100); }
+.pd-profit__alt { display: block; margin-top: 6px; opacity: 0.8; }
+.pd-profit__meter .btn { align-self: flex-start; margin-top: 4px; }

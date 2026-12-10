@@ -65,3 +65,19 @@ export function useRestoreSite() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SITES] }),
   });
 }
+
+export function useAddCustomerPayment(siteId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => siteService.addCustomerPayment(siteId, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SITES] }),
+  });
+}
+
+export function useDeleteCustomerPayment(siteId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (paymentId) => siteService.deleteCustomerPayment(siteId, paymentId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.SITES] }),
+  });
+}
