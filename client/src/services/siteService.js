@@ -16,6 +16,8 @@ export const siteService = {
   list: (params) => apiClient.get('/sites', { params }).then((r) => r.data),
   get: (id) => apiClient.get(`/sites/${id}`).then((r) => r.data),
   financials: (id) => apiClient.get(`/sites/${id}/financials`).then((r) => r.data.data),
+  addCustomerPayment: (id, payload) => apiClient.post(`/sites/${id}/customer-payments`, payload).then((r) => r.data),
+  deleteCustomerPayment: (id, paymentId) => apiClient.delete(`/sites/${id}/customer-payments/${paymentId}`).then((r) => r.data),
   create: (payload) => apiClient.post('/sites', toFormData(payload)).then((r) => r.data),
   update: (id, payload) => apiClient.put(`/sites/${id}`, toFormData(payload)).then((r) => r.data),
   archive: (id) => apiClient.patch(`/sites/${id}/archive`).then((r) => r.data),

@@ -35,6 +35,7 @@ async function getSiteById(id) {
 
 const { dateKey, weekStartKey, round2 } = require('../utils/week');
 const VendorPayment = require('../models/VendorPayment');
+const CustomerPayment = require('../models/CustomerPayment');
 
 /**
  * Project profit & loss for one site (super admin only):
@@ -46,7 +47,7 @@ async function getSiteFinancials(id) {
   const site = await getSiteById(id);
   const siteId = new mongoose.Types.ObjectId(id);
 
-  const [materials, attendance, expenses, vendorPayments, salaryPaid] = await Promise.all([
+  const [materials, attendance, expenses, vendorPayments, salaryPaid, customerPayments] = await Promise.all([
     Material.find({ site: siteId, isDeleted: false })
       .populate('supplier', 'name category').populate('category', 'name').sort({ date: -1 }).lean(),
     Attendance.find({ site: siteId, isDeleted: false, status: { $ne: 'absent' } })
@@ -59,6 +60,7 @@ async function getSiteFinancials(id) {
       { $match: { site: siteId, isDeleted: false, status: 'paid' } },
       { $group: { _id: null, total: { $sum: '$netSalary' } } },
     ]),
+    CustomerPayment.find({ site: siteId, isDeleted: false }).sort({ date: -1, createdAt: -1 }).lean(),
   ]);
 
   // ---- totals
@@ -67,7 +69,20 @@ async function getSiteFinancials(id) {
   const labourTotal = round2(attendance.reduce((a, r) => a + (r.totalAmount || 0), 0));
   const totalSpent = round2(materialsTotal + labourTotal + expensesTotal);
   const projectValue = site.projectValue || 0;
-  const profit = round2(projectValue - totalSpent);
+  // Net profit = money actually received from customers − everything spent on the project.
+  const received = round2(customerPayments.reduce((a, p) => a + (p.amount || 0), 0));
+  const profit = round2(received - totalSpent);
+  const expectedProfit = round2(projectValue - totalSpent); // if the customer pays the full project value
+  const customerMap = new Map();
+  customerPayments.forEach((p) => {
+    const key = `${p.customerName.toLowerCase()}|${(p.unit || '').toLowerCase()}`;
+    const c = customerMap.get(key) || { name: p.customerName, unit: p.unit || '', paid: 0, count: 0, lastDate: p.date };
+    c.paid += p.amount || 0; c.count += 1;
+    if (new Date(p.date) > new Date(c.lastDate)) c.lastDate = p.date;
+    customerMap.set(key, c);
+  });
+  const customers = [...customerMap.values()].map((c) => ({ ...c, paid: round2(c.paid), percentOfValue: projectValue > 0 ? round2((c.paid / projectValue) * 100) : null }))
+    .sort((a, b) => b.paid - a.paid);
 
   // ---- category breakdowns
   const groupBy = (rows, nameOf, amountOf) => {
@@ -137,8 +152,12 @@ async function getSiteFinancials(id) {
       labour: labourTotal,
       otherExpenses: expensesTotal,
       totalSpent,
+      received,
+      outstanding: round2(Math.max(0, projectValue - received)),
+      receivedPercent: projectValue > 0 ? round2((received / projectValue) * 100) : null,
       profit,
-      marginPercent: projectValue > 0 ? round2((profit / projectValue) * 100) : null,
+      expectedProfit,
+      marginPercent: received > 0 ? round2((profit / received) * 100) : null,
       budgetUsedPercent: projectValue > 0 ? round2((totalSpent / projectValue) * 100) : null,
     },
     cash: {
@@ -168,6 +187,12 @@ async function getSiteFinancials(id) {
     expenseItems: expenses.map((e) => ({
       _id: e._id, date: e.date, title: e.title, category: e.category?.name || '—', vendor: e.vendor || '',
       paymentMethod: e.paymentMethod, status: e.status, amount: e.amount,
+    })),
+    customers,
+    customerPayments: customerPayments.map((p) => ({
+      _id: p._id, date: p.date, customerName: p.customerName, unit: p.unit || '', stage: p.stage, amount: p.amount,
+      percentOfValue: projectValue > 0 ? round2((p.amount / projectValue) * 100) : null,
+      paymentMethod: p.paymentMethod, reference: p.reference, notes: p.notes,
     })),
     vendorPayments: vendorPayments.map((p) => ({
       _id: p._id, date: p.date, vendor: p.vendor?.name || '—', amount: p.amount, paymentMethod: p.paymentMethod, reference: p.reference,
@@ -257,4 +282,26 @@ async function restoreSite(id, actor, req) {
   return restored;
 }
 
-module.exports = { getSiteFinancials, createSite, listSites, getSiteById, updateSite, archiveSite, deleteSite, restoreSite };
+async function addCustomerPayment(siteId, data, actor, req) {
+  const site = await getSiteById(siteId);
+  let amount = data.amount;
+  if (!amount && data.percentage) {
+    if (!(site.projectValue > 0)) throw ApiError.badRequest('Set the project value first to enter a percentage, or enter the amount directly');
+    amount = round2((site.projectValue * data.percentage) / 100);
+  }
+  if (!amount) throw ApiError.badRequest('Enter the amount received or a percentage');
+  const { percentage, ...rest } = data;
+  const payment = await CustomerPayment.create({ ...rest, amount, site: site._id, createdBy: actor._id });
+  await recordActivity({ actor, action: 'create', entityType: 'CustomerPayment', entityId: payment._id, site: site._id, after: payment.toObject(), req });
+  return payment;
+}
+
+async function deleteCustomerPayment(siteId, paymentId, actor, req) {
+  const payment = await CustomerPayment.findOne({ _id: paymentId, site: siteId, isDeleted: false });
+  if (!payment) throw ApiError.notFound('Customer payment not found');
+  payment.isDeleted = true; payment.deletedAt = new Date(); payment.deletedBy = actor._id;
+  await payment.save();
+  await recordActivity({ actor, action: 'delete', entityType: 'CustomerPayment', entityId: paymentId, site: siteId, req });
+}
+
+module.exports = { addCustomerPayment, deleteCustomerPayment, getSiteFinancials, createSite, listSites, getSiteById, updateSite, archiveSite, deleteSite, restoreSite };

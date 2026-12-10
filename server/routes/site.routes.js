@@ -18,6 +18,9 @@ router.use(authenticate, authorize('super_admin'));
 
 router.post('/', imageUpload.single('image'), validate({ body: createSiteSchema }), siteController.createSite);
 router.get('/', validate({ query: listSitesQuerySchema }), siteController.listSites);
+const { createCustomerPaymentSchema, paymentParamSchema } = require('../validators/customerPayment.validators');
+router.post('/:id/customer-payments', validate({ params: idParamSchema, body: createCustomerPaymentSchema }), siteController.addCustomerPayment);
+router.delete('/:id/customer-payments/:paymentId', validate({ params: paymentParamSchema }), siteController.deleteCustomerPayment);
 router.get('/:id/financials', validate({ params: idParamSchema }), siteController.getSiteFinancials);
 router.get('/:id', validate({ params: idParamSchema }), siteController.getSite);
 router.put('/:id', imageUpload.single('image'), validate({ params: idParamSchema, body: updateSiteSchema }), siteController.updateSite);
