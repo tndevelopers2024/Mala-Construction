@@ -53,11 +53,10 @@ workerSchema.index({ site: 1, workerId: 1 }, { unique: true, sparse: true });
  * Pre-save hook: keep `site` in sync as the first element of `sites`.
  * This ensures backward compat for queries and references using `site`.
  */
-workerSchema.pre('save', function syncPrimarySite(next) {
+workerSchema.pre('save', async function syncPrimarySite() {
   if (this.sites && this.sites.length > 0) {
     this.site = this.sites[0];
   }
-  next();
 });
 
 module.exports = mongoose.model('Worker', workerSchema);
